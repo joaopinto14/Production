@@ -4,6 +4,10 @@ All notable changes to Production are documented in this file.
 
 ## 2.0.5 - Unreleased
 
+### Removed
+
+- Remove scheduled package refreshes, automatic patch increments and automated maintenance pull requests.
+
 ### Added
 
 - Support opt-in startup installation of Alpine packages through `EXTRA_PACKAGES`, requiring explicit root startup and dropping to `www` before application execution.

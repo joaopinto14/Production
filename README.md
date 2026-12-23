@@ -976,21 +976,15 @@ Release validation additionally includes:
 # Support and maintenance
 
 See [SUPPORT.md](SUPPORT.md) for the maintained PHP/Alpine matrix, upstream support
-limits, reviewed base-digest updates and monthly package refreshes.
-Monthly refreshes use the existing CI and Release workflows: all six candidate
-variants are scanned and tested on native amd64/arm64 before the exact validated
-artifacts can replace eligible stable aliases. There is no separate daily
-maintenance workflow.
+limits, reviewed base-digest updates and manual maintenance updates.
 
 CI only builds, tests and scans changes on `dev`, `main` and pull requests.
 Successful main CI starts Release, which prepares the version and runs the
 publication gates in the same workflow. A pending version is recovered using its
 original tag and tested candidate digests, even if main has advanced; newer source
-changes require a new version. On day 1 of each
-month at 00:00 Europe/Lisbon, a separate workflow prepares a new patch release through a
-tested pull request to refresh packages. Versioned tags remain immutable; stable
-aliases move only after successful release validation. See the
-[automation and monthly release setup](docs/RELEASING.md#monthly-package-refresh).
+changes require a new version. Maintainers prepare version changes in a reviewed pull
+request. There are no scheduled package updates. See the
+[release procedure](docs/RELEASING.md#manual-package-updates).
 
 The Alpine base is pinned by multi-architecture index digest; APK package versions
 are still refreshed at build time and recorded in inventories. Maintenance fixes

@@ -31,7 +31,6 @@ Each workflow has one responsibility:
 |---|---|
 | `ci.yml` | Build, test and scan changes. Repository access is read-only; CI never creates tags or publishes images. |
 | `release.yml` | After successful main CI, prepare or recover the version and run the publication gates in the same workflow. Tags and manual runs remain supported. |
-| `monthly.yml` | Prepare the monthly patch PR, await its tests, merge through protections and request main CI. |
 
 Release listens for completed CI runs using `workflow_run`. Only successful
 `push` or `workflow_dispatch` runs on this repository's `main` branch can prepare
@@ -63,67 +62,13 @@ the exact per-image/per-architecture package comparison. The comparison starts
 from the preceding **published** stable GitHub Release, excluding drafts and
 prereleases. Source comparison data is attached as `release-changes.md/.json`.
 
-## Monthly package refresh
+## Manual package updates
 
-`monthly.yml` runs on day **1 at 00:00 Europe/Lisbon**, following Portugal's summer
-and winter time automatically, or manually from `main`. The monthly release period
-also uses Lisbon time, so summer midnight selects the new month even while UTC
-is still on the previous day. Merge these workflow changes into the default
-`main` branch to activate scheduling. GitHub may delay a scheduled run; this is a
-calendar schedule rather than a guarantee that packages are never over a month
-old. Failed validation retains the previous public version.
-
-This is the only scheduled package-refresh workflow; there is no separate daily
-maintenance workflow. Keep `ci.yml` and `release.yml`: the monthly workflow uses
-them to validate and publish the refreshed images. Package updates stay within
-the pinned Alpine branch and selected PHP branches; changing those branches
-requires a separate reviewed update. Packages are never upgraded at container
-startup.
-
-The monthly workflow:
-
-1. If the current main VERSION is still unpublished, requests main CI to recover
-   it and exits without creating another version. Run monthly again after recovery
-   to prepare the month's patch. Otherwise requires main to match the latest
-   published stable release.
-2. Creates one `maintenance/monthly-YYYY-MM` branch and pull request, increments
-   only the patch version, synchronizes build/test/documentation defaults, and
-   writes monthly release notes/changelog metadata.
-3. Explicitly dispatches CI for that branch and waits for a new successful run
-   of the exact commit. CI performs fresh, no-cache builds and intensive tests.
-4. Requests a squash merge through normal branch protections, with the tested
-   head SHA. It neither approves itself nor uses an administrator bypass.
-5. Explicitly requests main CI after merging. Its successful completion starts
-   Release, which builds once into staging and scans/tests exact digests on native amd64
-   and ARM64, signs, and only then moves version tags and eligible stable aliases.
-
-The workflow uses `GITHUB_TOKEN`; no additional personal access token is needed.
-Enable **Settings → Actions → General → Allow GitHub Actions to create and approve
-pull requests**, and allow squash merging. Existing required human reviews and
-release-environment approvals still apply. For unattended monthly releases,
-configure zero required human approvals while retaining required PRs and checks.
-`scripts/configure-repository.py` verifies these settings; `--apply` can enable
-missing settings without lowering existing review requirements.
-
-Repeated runs in the same month reuse the existing PR or resume main CI after a
-merge; they do not create another patch or overwrite version tags. Failed CI,
-changed PR heads, protected merges and stale main checkouts stop the process.
-An unpublished current version takes the recovery route instead of creating a
-second version. The monthly job allows 140 minutes for branch CI within its
-150-minute job budget, so a valid 120-minute runtime test is not cut short by the
-previous 110-minute polling limit. Inspect the failed run/PR and rerun after resolving
-the cause. If main moved since the monthly branch was created, update/review the
-PR and rerun its checks before merging. Do not force a merge to bypass checks.
-
-For example, a successful refresh publishes `2.0.5-php8.5` and moves `php8.5` and
-`latest` to it; `2.0.4-php8.5` remains unchanged. Existing application containers
-need an image pull and recreation to consume the update. Before rollout, test
-the application against the new version and retain the previous version or
-digest for rollback. Passing the image suites reduces regression risk but does
-not guarantee compatibility with every application.
-
-References: [GitHub workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
-[Actions repository permissions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository).
+Maintainers choose when to prepare a patch. Open a pull request with a new
+version in VERSION, Dockerfile, docker-bake.hcl and tests/lib.sh. Update README,
+CHANGELOG and RELEASE together. Review package changes and test the application
+before rollout. The normal CI and publication checks still apply. Keep the
+previous digest available for rollback.
 
 For a local preparation run, use a separate image namespace:
 
