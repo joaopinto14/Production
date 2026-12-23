@@ -90,6 +90,15 @@ upload_max_filesize = ${UPLOAD_MAX_SIZE}
 post_max_size = ${UPLOAD_MAX_SIZE}
 date.timezone = ${TIMEZONE}
 EOF_PHP
+    # PHP can warn and silently retain its previous limit. Check before exec.
+    php -r '
+        set_error_handler(static function ($severity, $message) {
+            throw new RuntimeException($message);
+        });
+        $expected = ini_parse_quantity($argv[1]);
+        $actual = ini_parse_quantity(ini_get("memory_limit"));
+        exit(($expected > 0 || $argv[1] === "-1") && $expected === $actual ? 0 : 1);
+    ' -- "${PHP_MEMORY_LIMIT}" || fail "Invalid PHP_MEMORY_LIMIT: PHP could not apply ${PHP_MEMORY_LIMIT}"
 }
 
 configure_nginx() {
@@ -100,8 +109,8 @@ configure_nginx() {
     upload_max_size_escaped="$(escape_sed "${UPLOAD_MAX_SIZE}")"
 
     sed \
-        -e "s|__DOCUMENT_ROOT__|${document_root_escaped}|g" \
         -e "s|__UPLOAD_MAX_SIZE__|${upload_max_size_escaped}|g" \
+        -e "s|__DOCUMENT_ROOT__|${document_root_escaped}|g" \
         "${NGINX_TEMPLATE}" > "${NGINX_CONF}"
 }
 

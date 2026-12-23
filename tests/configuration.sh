@@ -9,9 +9,9 @@ IMAGE="$(image_for generic 8.5)"
 ensure_image "${IMAGE}"
 CONTAINER="production-config-$$"
 APP_DIR="$(mktemp -d)"
-mkdir -p "${APP_DIR}/custom"
-chmod 0755 "${APP_DIR}" "${APP_DIR}/custom"
-cat > "${APP_DIR}/custom/index.php" <<'EOF_PHP'
+mkdir -p "${APP_DIR}/custom__UPLOAD_MAX_SIZE__"
+chmod 0755 "${APP_DIR}" "${APP_DIR}/custom__UPLOAD_MAX_SIZE__"
+cat > "${APP_DIR}/custom__UPLOAD_MAX_SIZE__/index.php" <<'EOF_PHP'
 <?php
 echo implode('|', [
     ini_get('memory_limit'),
@@ -20,7 +20,7 @@ echo implode('|', [
     ini_get('date.timezone'),
 ]);
 EOF_PHP
-chmod 0644 "${APP_DIR}/custom/index.php"
+chmod 0644 "${APP_DIR}/custom__UPLOAD_MAX_SIZE__/index.php"
 
 cleanup() {
     remove_container "${CONTAINER}"
@@ -34,7 +34,7 @@ docker run -d \
     -e TIMEZONE=Europe/Lisbon \
     -e PHP_MEMORY_LIMIT=192M \
     -e UPLOAD_MAX_SIZE=2M \
-    -e DOCUMENT_ROOT=/var/www/html/custom \
+    -e DOCUMENT_ROOT=/var/www/html/custom__UPLOAD_MAX_SIZE__ \
     -v "${APP_DIR}:/var/www/html:ro" \
     "${IMAGE}" >/dev/null
 wait_healthy "${CONTAINER}"
@@ -48,7 +48,7 @@ assert_contains "${php_runtime}" 'post_max_size = 2M' "generated post_max_size"
 assert_contains "${php_runtime}" 'date.timezone = Europe/Lisbon' "generated timezone"
 
 nginx_dump="$(docker exec "${CONTAINER}" nginx -T 2>&1)"
-assert_contains "${nginx_dump}" 'root /var/www/html/custom;' "custom document root"
+assert_contains "${nginx_dump}" 'root /var/www/html/custom__UPLOAD_MAX_SIZE__;' "custom document root"
 assert_contains "${nginx_dump}" 'client_max_body_size 2M;' "Nginx upload limit"
 
 remove_container "${CONTAINER}"
@@ -82,6 +82,11 @@ check_invalid() {
     output="$(docker run --rm -e "${key}=${value}" "${IMAGE}" 2>&1)" && fail "${key} unexpectedly accepted an invalid value"
     assert_contains "${output}" "${message}" "invalid ${key} error"
 }
+check_invalid PHP_MEMORY_LIMIT 1 'Invalid PHP_MEMORY_LIMIT'
+check_invalid PHP_MEMORY_LIMIT 0 'Invalid PHP_MEMORY_LIMIT'
+if docker run --rm --network none -e PHP_MEMORY_LIMIT=1 "${IMAGE}" php -v; then
+    fail "CLI unexpectedly accepted an ineffective memory limit"
+fi
 check_invalid PHP_MEMORY_LIMIT 128MB 'Invalid PHP_MEMORY_LIMIT'
 check_invalid PHP_MEMORY_LIMIT '128M;display_errors=On' 'Invalid PHP_MEMORY_LIMIT'
 check_invalid UPLOAD_MAX_SIZE -1 'Invalid UPLOAD_MAX_SIZE'

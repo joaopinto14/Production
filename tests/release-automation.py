@@ -67,6 +67,19 @@ class PolicyTests(unittest.TestCase):
             self.assertEqual((root / 'VERSION').read_text(), '2.0.4\n')
             self.assertFalse((root / '.github/monthly-release.json').exists())
 
+    def test_monthly_preserves_historical_text_and_closes_previous_heading(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            with (root / 'README.md').open('a') as readme:
+                readme.write('Introduced in 2.0.4.\nimage:2.0.40-php8.5\n')
+            (root / 'CHANGELOG.md').write_text('# History\n## 2.0.4 - Unreleased\n')
+            _, files = automation.monthly_files(root, '2.0.4', '2027-01')
+            self.assertIn('Introduced in 2.0.4.', files['README.md'])
+            self.assertIn('image:2.0.40-php8.5', files['README.md'])
+            self.assertEqual(files['CHANGELOG.md'].count(' - Unreleased'), 1)
+            self.assertIn('## 2.0.4 - Previous version', files['CHANGELOG.md'])
+
     def test_mismatched_source_defaults_stop_preparation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -27,11 +27,18 @@ trap cleanup EXIT INT TERM
 docker run -d --name "${CONTAINER}" -v "${APP_DIR}:/var/www/html:ro" "${IMAGE}" >/dev/null
 wait_healthy "${CONTAINER}"
 assert_eq 'error-log-ok' "$(http_body "${CONTAINER}" /error.php)" "logging probe response"
+docker exec "${CONTAINER}" wget -q -O /dev/null --header 'Referer: https://example.invalid/ref-marker' \
+    'http://127.0.0.1:8080/original-path?key=query-marker'
 sleep 1
 
 logs="$(docker logs "${CONTAINER}" 2>&1)"
 assert_contains "${logs}" 'production-log-probe' "PHP application log must reach Docker logs"
 assert_contains "${logs}" '"request":"GET /error.php HTTP/1.1"' "Nginx access log must reach Docker logs"
+
+access="$(printf '%s' "${logs}" | grep '"request":"GET /original-path')"
+assert_contains "${access}" 'GET /original-path HTTP/1.1' "original path without query"
+assert_not_contains "${access}" 'query-marker' "query leaked to access log"
+assert_not_contains "${access}" 'ref-marker' "referer leaked to access log"
 
 json_line="$(printf '%s\n' "${logs}" | grep '"request":"GET /error.php HTTP/1.1"' | tail -n 1)"
 [ -n "${json_line}" ] || fail "Could not find JSON access log line."

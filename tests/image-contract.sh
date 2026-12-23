@@ -77,6 +77,22 @@ for variant in ${VARIANTS}; do
             '
         fi
 
+        log "Checking offline identity and package failures"
+        docker run --rm --network none --user 0:0 "${image}" sh -ec '
+            test "$(id -u):$(id -g)" = 10001:10001
+            test "$(cat /proc/1/comm)" = tini
+            test "$1" = "literal * argument"
+        ' sh 'literal * argument'
+        if output="$(docker run --rm --network none -e EXTRA_PACKAGES=curl "${image}" echo unexpected 2>&1)"; then
+            fail "Unprivileged installation succeeded"
+        fi
+        assert_contains "${output}" 'EXTRA_PACKAGES requires' "non-root refusal"
+        if output="$(docker run --rm --network none --user 0:0 -e EXTRA_PACKAGES=production-nonexistent-package "${image}" echo unexpected 2>&1)"; then
+            fail "Startup continued after failed APK installation"
+        fi
+        assert_contains "${output}" 'production-nonexistent-package' "real APK failure"
+        assert_not_contains "${output}" 'unexpected' "application ran after APK failure"
+
         log "Reading and executing a Phar archive (${variant}/${php_version})"
         docker run --rm -i "${image}" php < tests/phar.php \
             || fail "Phar archive contract failed (${variant}/${php_version})."

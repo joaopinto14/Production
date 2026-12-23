@@ -1,7 +1,7 @@
 # Releasing Production
 
-This procedure applies to the release workflow used for **2.0.5** and recovery
-of the original **2.0.4** artifacts.
+Use the version in the reviewed checkout for publication. The 2.0.4 recovery
+example below refers to a historical tag.
 Older Git tags retain their original workflows. A local test run is preparation;
 the native GitHub jobs and the evidence for the staged registry digests authorize
 promotion. Do not describe a version as published until its workflow has completed.
@@ -47,10 +47,10 @@ or including newer main changes in that version. The release gates still require
 fresh native tests/scans for the original candidate digests. Tags outside main's
 history or with mismatched VERSION fail. New source changes require a new version.
 
-To recover the pending 2.0.4 release after these changes reach main, run **CI** on
-`main` (or let the merge's main CI finish). A successful CI starts Release, which
-recovers `v2.0.4` without retagging it. Alternatively dispatch **Release** from
-`main` with `tag=v2.0.4` and `repair_notes=false`.
+Historical example for 2.0.4 recovery. If VERSION on main has advanced,
+automatic CI selects the new version. To resume an unpublished older tag,
+dispatch **Release** from `main` with the original tag (for example
+`tag=v2.0.4`) and `repair_notes=false`. Confirm publication status first.
 
 Registry reads retry transient rate limits, server errors and timeouts up to
 four attempts, waiting 5, 15 and 30 seconds. Authentication/missing-artifact and
@@ -145,16 +145,18 @@ let the release workflow build it. QEMU results do not replace native validation
 
 ## Publish the reviewed tag
 
-Creating and pushing `v2.0.4` starts publication, including registry writes.
+Creating and pushing the reviewed version tag starts publication, including registry writes.
 Do this only when ready to publish the reviewed `main` commit:
 
 ```bash
+set -eu
 git switch main
 git pull --ff-only
-test "$(cat VERSION)" = 2.0.4
+VERSION="$(cat VERSION)"
+python3 scripts/release-policy.py "$VERSION" </dev/null
 test -z "$(git status --porcelain)"
-git tag -a v2.0.4 -m "Production 2.0.4"
-git push origin v2.0.4
+git tag -a "v$VERSION" -m "Production $VERSION"
+git push origin "refs/tags/v$VERSION"
 ```
 
 The workflow performs these gates, in order of dependency:
@@ -189,7 +191,8 @@ full commit SHA from its reviewed Git tag. Check the version tags without moving
 or rebuilding anything:
 
 ```bash
-python3 scripts/verify-release.py --version 2.0.4 --revision FULL_COMMIT_SHA \
+VERSION="$(cat VERSION)"
+python3 scripts/verify-release.py --version "$VERSION" --revision FULL_COMMIT_SHA \
   --metadata release-metadata.json --published
 ```
 
@@ -203,7 +206,7 @@ Verify each digest's signature, with the workflow identity used for that run:
 
 ```bash
 cosign verify \
-  --certificate-identity 'https://github.com/joaopinto14/Production/.github/workflows/release.yml@refs/tags/v2.0.4' \
+  --certificate-identity "https://github.com/joaopinto14/Production/.github/workflows/release.yml@refs/tags/v${VERSION:?set VERSION first}" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
   joaopinto14/production@sha256:INDEX_DIGEST
 ```

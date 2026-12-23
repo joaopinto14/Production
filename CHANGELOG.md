@@ -6,16 +6,24 @@ All notable changes to Production are documented in this file.
 
 ### Added
 
+- Support opt-in startup installation of Alpine packages through `EXTRA_PACKAGES`, requiring explicit root startup and dropping to `www` before application execution.
+
 - Add `scheduler`, `queue` and `artisan` commands to Laravel images, preserving trailing arguments and application exit statuses.
 - Provide a stable `production` entrypoint that starts Tini for web and CLI services; Swarm services can replace a stale entrypoint override with this single executable.
 - Select health checks automatically: PHP-FPM readiness for web and foreground process liveness for CLI. Workers and schedulers no longer need to disable the inherited HTTP check.
+
+### Fixed
+
+- Stop startup when PHP cannot apply the configured memory limit. Preserve literal document roots containing template markers.
+- Omit query strings and Referer from Nginx access logs. The request field keeps the original path.
+- Verify active FPM OPcache, read Laravel error bodies and exercise real package installation and privilege changes.
 
 ### Validation
 
 - Cover service shortcuts on all PHP versions, read-only runtime operation, literal arguments, signal forwarding, CLI health failures and 200 adopted orphan processes per scheduler/queue scenario.
 - Retain full PHP/Artisan command compatibility and run existing Laravel release checks through the Artisan shortcut.
 
-## 2.0.4 - Unreleased
+## 2.0.4 - Tagged v2.0.4
 
 ### Added
 

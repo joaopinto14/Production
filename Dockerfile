@@ -85,6 +85,7 @@ RUN set -eux; \
         ca-certificates \
         nginx \
         tini \
+        su-exec \
         tzdata \
         ${PHP_PACKAGES}; \
     addgroup -S -g "${WWW_GID}" www; \

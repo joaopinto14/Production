@@ -28,6 +28,7 @@ grep -F 'fastcgi_read_timeout 300s;' nginx/laravel.conf.template >/dev/null || f
 grep -F 'location ~* \.(?:php|phtml|phar|phps)(?:[^a-z0-9]|$) {' nginx/laravel.conf.template >/dev/null || fail "Laravel must block direct execution/exposure of non-front-controller PHP files."
 
 log "Checking shell syntax"
+python3 tests/startup-packages.py
 python3 tests/release-policy.py
 python3 tests/package-report.py
 python3 tests/maintenance.py

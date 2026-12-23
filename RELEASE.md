@@ -15,6 +15,24 @@ command. Existing Swarm/Portainer services with a saved `php artisan` entrypoint
 override must replace it with `entrypoint: ["production"]`; otherwise Docker
 continues to bypass the image entrypoint. New services can omit this override.
 
+## Optional startup packages
+
+Generic and Laravel images accept `EXTRA_PACKAGES`, a whitespace-separated list
+of Alpine package names (for example `curl git`). Set `user: "0:0"` explicitly
+and provide a writable root filesystem and repository access. Installation runs
+before service startup; errors stop the container. Production then switches to
+`www` before starting Tini and the requested command. The default user remains
+`www`. Installed packages affect the container layer and are outside the
+published image's SBOM and scans; build a derived image for reproducible packages.
+
+## Upgrade checks
+
+Explicit UID 0 overrides drop to www even without extra packages. Check volume
+ownership and maintenance commands before upgrading. Keep permanent dependencies
+in a derived image for offline starts. Startup fails when PHP cannot apply
+PHP_MEMORY_LIMIT. Nginx access logs retain the original request path and omit
+the query and Referer field. Update log consumers that expect http_referer.
+
 ## Automatic health checks
 
 Web containers retain the PHP-FPM-backed `/readyz` readiness probe. CLI containers

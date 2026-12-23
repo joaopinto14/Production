@@ -7,7 +7,7 @@
 
 **Production** is a small, production-focused Docker image for running **PHP applications** with **Nginx + PHP-FPM** already configured.
 
-Production 2.0.5 simplifies Laravel services with `scheduler`, `queue` and `artisan` commands, a stable `production` entrypoint and automatic web/CLI health checks. Releases scan and test the exact staged digests on both architectures before signing and promotion.
+Production now simplifies Laravel services with `scheduler`, `queue` and `artisan` commands, a stable `production` entrypoint and automatic web/CLI health checks. Releases scan and test the exact staged digests on both architectures before signing and promotion.
 
 It is designed to keep deployment simple: your application is prepared during the build/deployment stage, mounted or copied into the container, and Production provides the web runtime.
 
@@ -610,7 +610,7 @@ Use:
 docker logs -f <container-name>
 ```
 
-This integrates naturally with Docker, Docker Swarm, Kubernetes, and external logging platforms. Access logs include the request query string and Referer: avoid secrets in URLs, apply retention/access controls, and redact these fields in your log pipeline where required. Forwarded headers are logged as untrusted input; configure trusted proxy handling in the application for your actual proxy network.
+This integrates naturally with Docker, Docker Swarm, Kubernetes, and external logging platforms. Nginx access logs omit query strings and the Referer field. Paths, error logs and application logs can still contain sensitive data. Avoid secrets in URLs and apply retention and access controls. Forwarded headers are logged as untrusted input; configure trusted proxy handling in the application for your actual proxy network.
 
 Nginx access logs are emitted in JSON format.
 
@@ -659,7 +659,7 @@ For Laravel, `storage/` and `bootstrap/cache/` need separate writable volumes ow
 
 ## File permissions
 
-Production 2.0.5 **does not run `chown -R` or `chmod -R` on your application at startup**. The container starts directly as the non-root `www` user and never needs a privileged permission-fixing phase.
+Production 2.0.5 **does not run `chown -R` or `chmod -R` on your application at startup**. By default, the container starts directly as the non-root `www` user and never needs a privileged permission-fixing phase.
 
 The official images use a stable runtime identity:
 
@@ -1340,6 +1340,63 @@ Tools that are only needed to build or develop the project stay outside the fina
 This keeps the image smaller, more deterministic, and better suited for production deployments.
 
 ---
+
+## Memory limit validation
+
+Startup checks the effective PHP memory limit before running web or CLI commands.
+Use a positive size that PHP can apply or `-1` for unlimited memory. Values such
+as `0` or `1` fail startup. The limit applies per PHP execution.
+
+## Extra packages at startup
+
+For permanent dependencies, install packages in a derived image and return to
+`USER www` before deployment. For example, build this once in your pipeline
+and scan the resulting image.
+
+```dockerfile
+FROM joaopinto14/production:2.0.5-laravel-php8.5
+USER root
+RUN apk add --no-cache curl git
+USER www
+```
+
+Even without extra packages, a UID 0 override now drops to www for both web
+and CLI commands. Check writable mount ownership before upgrading. Other
+nonzero UIDs are preserved. The startup package option depends on APK network
+access on each start and runs before Tini. Allow time for setup in startup probes.
+
+
+Set `EXTRA_PACKAGES` to whitespace-separated Alpine package names to install
+packages before starting a web or CLI service. This works in Generic and Laravel
+images. Opt in to root startup explicitly; after installation, Production drops
+to `www` before starting Tini and the application.
+
+```yaml
+services:
+  app:
+    image: joaopinto14/production:2.0.5-laravel-php8.5
+    user: "0:0"
+    environment:
+      EXTRA_PACKAGES: "curl git"
+    volumes:
+      - ./app:/var/www/html
+    ports:
+      - "8080:8080"
+```
+
+The root filesystem must be writable and the configured Alpine repositories must
+be reachable. Installation failure stops startup. Only package names are accepted;
+options, version constraints, URLs and shell commands are rejected. PHP extension
+package names must match the image's PHP version (for example `php85-soap`).
+Startup installation may require Docker's default capabilities; hardened settings
+such as `cap_drop: [ALL]` can prevent installation or switching to `www`.
+
+Packages live in the container's writable layer, not in the original image. The
+installation command runs on every start; recreating the container installs them
+again. Startup packages are outside the published image's SBOM and scan results.
+For reproducible deployments, install packages in a derived image at build time.
+Without `EXTRA_PACKAGES`, the default non-root, read-only-compatible startup is
+unchanged. Overriding the entrypoint bypasses this setup; use `production`.
 
 # License
 

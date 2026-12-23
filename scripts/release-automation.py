@@ -147,10 +147,18 @@ def monthly_files(root, current, period):
     readme = (root / 'README.md').read_text()
     if not readme.startswith(f'# Production {current}\n'):
         raise ValueError('README version does not match VERSION')
-    files['README.md'] = readme.replace(current, updated)
+    # Only update current release references, preserving historical prose.
+    references = re.compile(
+        r'(?m)(^# Production |^Production |^> \*\*Release status:\*\* |'
+        r'production:|^image:|refs/tags/v|--version )'
+        + re.escape(current) + r'(?=$|[\s\x60]|-(?:laravel-)?php8\.)')
+    files['README.md'] = references.sub(lambda match: match[1] + updated, readme)
     changelog = (root / 'CHANGELOG.md').read_text()
     if f'\n## {updated} ' in changelog:
         raise ValueError('The next patch already has a changelog entry')
+    # Preserve the old entry without inventing a publication date.
+    changelog = changelog.replace(f'\n## {current} - Unreleased\n',
+                                  f'\n## {current} - Previous version\n', 1)
     heading = changelog.index('\n## ')
     entry = (f'\n## {updated} - Unreleased\n\n### Maintenance\n\n'
              f'- Monthly package refresh for {period}, based on {current}. Rebuild all six variants without cache.\n'

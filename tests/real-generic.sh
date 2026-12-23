@@ -34,7 +34,7 @@ switch ($path) {
         break;
 
     case '/runtime':
-        echo PHP_VERSION . '|' . PHP_SAPI . '|' . (extension_loaded('Zend OPcache') ? 'opcache' : 'no-opcache');
+        echo PHP_VERSION . '|' . PHP_SAPI . '|' . (extension_loaded('Zend OPcache') && (opcache_get_status(false)['opcache_enabled'] ?? false) ? 'opcache' : 'no-opcache');
         break;
 
     case '/route/example':
@@ -93,7 +93,7 @@ PHP
     runtime="$(http_body "${container}" /runtime)"
     assert_contains "${runtime}" "${php_version}." "runtime PHP version (${php_version})"
     assert_contains "${runtime}" 'fpm-fcgi' "runtime SAPI (${php_version})"
-    assert_contains "${runtime}" 'opcache' "runtime OPcache (${php_version})"
+    assert_eq opcache "${runtime##*|}" "runtime OPcache (${php_version})"
     assert_eq 'front-controller-ok' "$(http_body "${container}" /route/example)" "front controller (${php_version})"
     assert_eq 'static-real-ok' "$(http_body "${container}" /asset.txt)" "static file (${php_version})"
     assert_eq 'tmp-ok' "$(http_body "${container}" /tmp-write)" "tmp write (${php_version})"
