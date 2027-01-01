@@ -42,10 +42,10 @@ escape_sed() {
 
 validate_configuration() {
     # Values become INI/Nginx directives. Accept only their documented syntax.
-    printf '%s\n' "${PHP_MEMORY_LIMIT}" | LC_ALL=C grep -Eq '^(-1|[0-9]+[kKmMgG]?)$' \
-        || fail "Invalid PHP_MEMORY_LIMIT: expected bytes, K/M/G, or -1"
-    printf '%s\n' "${UPLOAD_MAX_SIZE}" | LC_ALL=C grep -Eq '^[0-9]+[kKmMgG]?$' \
-        || fail "Invalid UPLOAD_MAX_SIZE: expected bytes or K/M/G"
+    printf '%s\n' "${PHP_MEMORY_LIMIT}" | LC_ALL=C grep -Eq '^(-1|[1-9][0-9]*[kKmMgG]?)$' \
+        || fail "Invalid PHP_MEMORY_LIMIT: expected positive decimal bytes, K/M/G, or -1"
+    printf '%s\n' "${UPLOAD_MAX_SIZE}" | LC_ALL=C grep -Eq '^[1-9][0-9]*[kKmMgG]?$' \
+        || fail "Invalid UPLOAD_MAX_SIZE: expected positive decimal bytes or K/M/G"
     case "${PHP_MEMORY_LIMIT}${UPLOAD_MAX_SIZE}${TIMEZONE}${DOCUMENT_ROOT}" in
         *"$(printf '\r')"*|*'
 '*) fail "Configuration values must not contain line breaks" ;;
@@ -95,10 +95,24 @@ EOF_PHP
         set_error_handler(static function ($severity, $message) {
             throw new RuntimeException($message);
         });
-        $expected = ini_parse_quantity($argv[1]);
-        $actual = ini_parse_quantity(ini_get("memory_limit"));
-        exit(($expected > 0 || $argv[1] === "-1") && $expected === $actual ? 0 : 1);
-    ' -- "${PHP_MEMORY_LIMIT}" || fail "Invalid PHP_MEMORY_LIMIT: PHP could not apply ${PHP_MEMORY_LIMIT}"
+        foreach ([
+            "memory_limit" => ["PHP_MEMORY_LIMIT", $argv[1]],
+            "upload_max_filesize" => ["UPLOAD_MAX_SIZE", $argv[2]],
+            "post_max_size" => ["UPLOAD_MAX_SIZE", $argv[2]],
+        ] as $directive => [$variable, $requested]) {
+            try {
+                $expected = ini_parse_quantity($requested);
+                $actual = ini_parse_quantity(ini_get($directive));
+                if ($expected === $actual && ($expected > 0 || $requested === "-1")) {
+                    continue;
+                }
+            } catch (Throwable $error) {
+                // Overflow and other parser warnings invalidate the setting.
+            }
+            fwrite(STDERR, "[Production] ERROR: Invalid $variable: PHP could not apply $directive\n");
+            exit(1);
+        }
+    ' -- "${PHP_MEMORY_LIMIT}" "${UPLOAD_MAX_SIZE}" || fail "PHP runtime configuration check failed"
 }
 
 configure_nginx() {

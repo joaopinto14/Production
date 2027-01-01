@@ -2,22 +2,31 @@
 
 All notable changes to Production are documented in this file.
 
-## 2.0.5 - Unreleased
+## 2.1.0 - Unreleased
+
+### Added
+
+- Support opt-in startup installation of Alpine packages through `EXTRA_PACKAGES`, requiring explicit root startup and dropping to `www` before application execution.
+- Add `scheduler`, `queue` and `artisan` commands to Laravel images, preserving trailing arguments and application exit statuses.
+- Provide a stable `production` entrypoint that starts Tini for web and CLI services; Swarm services can replace a stale entrypoint override with this single executable.
+- Select health checks automatically: PHP-FPM readiness for web and foreground process liveness for CLI. Workers and schedulers no longer need to disable the inherited HTTP check.
+
+### Changed
+
+- Move to Alpine 3.25.1 and keep PHP 8.3, 8.4 and 8.5 (default). Build stable Redis 6.4.0, igbinary 3.2.16 and MessagePack 3.0.2 for Laravel.
+- Update Composer, Trivy, Cosign and the release actions. Reject pre-release package versions during candidate verification.
+
+- Start releases from successful CI on the current main revision. Recover existing tags from their original source.
+- Drop explicit UID 0 overrides to www before executing the application, including when EXTRA_PACKAGES is unset.
 
 ### Removed
 
 - Remove scheduled package refreshes, automatic patch increments and automated maintenance pull requests.
 
-### Added
-
-- Support opt-in startup installation of Alpine packages through `EXTRA_PACKAGES`, requiring explicit root startup and dropping to `www` before application execution.
-
-- Add `scheduler`, `queue` and `artisan` commands to Laravel images, preserving trailing arguments and application exit statuses.
-- Provide a stable `production` entrypoint that starts Tini for web and CLI services; Swarm services can replace a stale entrypoint override with this single executable.
-- Select health checks automatically: PHP-FPM readiness for web and foreground process liveness for CLI. Workers and schedulers no longer need to disable the inherited HTTP check.
-
 ### Fixed
 
+- Reject zero, leading zeros and overflow in memory and upload limits. Verify effective PHP upload and POST limits before starting web and CLI services.
+- Allow 40 seconds for the default 30-second web shutdown in Compose examples.
 - Stop startup when PHP cannot apply the configured memory limit. Preserve literal document roots containing template markers.
 - Omit query strings and Referer from Nginx access logs. The request field keeps the original path.
 - Verify active FPM OPcache, read Laravel error bodies and exercise real package installation and privilege changes.

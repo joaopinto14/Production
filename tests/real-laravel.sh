@@ -6,7 +6,7 @@ set -eu
 section "Real Laravel 13 application tests"
 
 LARAVEL_CONSTRAINT="${LARAVEL_CONSTRAINT:-^13.0}"
-COMPOSER_IMAGE="${COMPOSER_IMAGE:-composer:2@sha256:d0c32820c62cc860fddd22adceed4eeda7698b093a7a88d503414172ce400626}"
+COMPOSER_IMAGE="${COMPOSER_IMAGE:-composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e}"
 COMPOSER_NETWORK="${COMPOSER_NETWORK:-bridge}"
 ROOT="$(mktemp -d)"
 APP_DIR="${ROOT}/app"

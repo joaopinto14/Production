@@ -12,12 +12,12 @@ with tempfile.TemporaryDirectory() as directory:
     shutil.copyfile(".dockerignore", context / ".dockerignore")
     for name in (".aws/credentials", ".codex/auth.json", ".agents/secret", ".env", ".git/config",
                  "README.md", "reports/secret.json", "unrecognised/token", "app/.env",
-                 "entrypoint/.env", "nginx/.aws/credentials", "php/secret.ini"):
+                 "entrypoint/.env", "nginx/.aws/credentials", "php/secret.ini", "scripts/.env"):
         path = context / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("synthetic-secret")
     for name in ("entrypoint/runtime.sh", "entrypoint/production.sh", "entrypoint/healthcheck.sh",
-                 "nginx/default.conf.template", "php/www.conf"):
+                 "nginx/default.conf.template", "php/www.conf", "scripts/build-redis.sh"):
         path = context / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("runtime-source")
@@ -26,5 +26,5 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run(["docker", "buildx", "build", "--output", f"type=local,dest={output}", str(context)], check=True)
     included = {str(path.relative_to(output)) for path in output.rglob("*") if path.is_file()}
     assert included == {"Dockerfile", "entrypoint/runtime.sh", "entrypoint/production.sh",
-                        "entrypoint/healthcheck.sh", "nginx/default.conf.template", "php/www.conf"}, included
+                        "entrypoint/healthcheck.sh", "nginx/default.conf.template", "php/www.conf", "scripts/build-redis.sh"}, included
     print("Synthetic build-context exclusion passed.")

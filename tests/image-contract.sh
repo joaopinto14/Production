@@ -63,7 +63,7 @@ for variant in ${VARIANTS}; do
         if [ "${variant}" = "generic" ]; then
             docker run --rm "${image}" php -r '
                 $required = ["ctype","curl","fileinfo","mbstring","openssl","PDO","Phar","session","tokenizer","xml","Zend OPcache"];
-                $forbidden = ["bcmath","dom","intl","pcntl","pdo_mysql","pdo_pgsql","pdo_sqlite","redis","zip"];
+                $forbidden = ["bcmath","dom","intl","pcntl","pdo_mysql","pdo_pgsql","pdo_sqlite","redis","igbinary","msgpack","zip"];
                 foreach ($required as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing extension: $ext\n"); exit(1); } }
                 foreach ($forbidden as $ext) { if (extension_loaded($ext)) { fwrite(STDERR, "Unexpected generic extension: $ext\n"); exit(1); } }
             '
@@ -74,6 +74,20 @@ for variant in ${VARIANTS}; do
                     "bcmath","intl","pcntl","pdo_mysql","pdo_pgsql","pdo_sqlite","redis","zip"
                 ];
                 foreach ($required as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing Laravel extension: $ext\n"); exit(1); } }
+                foreach (["redis"=>"6.4.0", "igbinary"=>"3.2.16", "msgpack"=>"3.0.2"] as $ext => $version) {
+                    if (phpversion($ext) !== $version) throw new Exception("Unexpected $ext version");
+                }
+                $redis = new Redis();
+                $value = ["id" => 123, "data" => str_repeat("test", 512)];
+                foreach ([Redis::SERIALIZER_IGBINARY, Redis::SERIALIZER_MSGPACK] as $serializer) {
+                    if (!$redis->setOption(Redis::OPT_SERIALIZER, $serializer)) throw new Exception("Serializer unavailable");
+                    foreach ([Redis::COMPRESSION_LZF, Redis::COMPRESSION_LZ4, Redis::COMPRESSION_ZSTD] as $compression) {
+                        if (!$redis->setOption(Redis::OPT_COMPRESSION, $compression)
+                            || $redis->_unpack($redis->_pack($value)) !== $value) {
+                            throw new Exception("Redis round trip failed for $serializer / $compression");
+                        }
+                    }
+                }
             '
         fi
 

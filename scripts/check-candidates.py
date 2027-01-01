@@ -13,7 +13,7 @@ import tarfile
 import tempfile
 
 
-TRIVY_IMAGE = "aquasec/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c"
+TRIVY_IMAGE = "aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
 PACKAGE_REPORT = runpy.run_path(str(Path(__file__).with_name("package-report.py")))
 
 
@@ -91,7 +91,10 @@ def blocking_vulnerabilities(report, image_id, expected_packages):
             packages[name] = version
     if not expected_packages or packages != expected_packages:
         raise ValueError("Scan package names/versions do not match the complete APK inventory")
-    if report.get("Trivy", {}).get("Version") != "0.76.1":
+    for package, version in packages.items():
+        if re.search(r"(?:alpha|beta|pre|rc)\d*(?:[._+-]|$)", version, re.I):
+            raise ValueError(f"Pre-release package: {package} {version}")
+    if report.get("Trivy", {}).get("Version") != "0.77.0":
         raise ValueError("Unexpected scanner version")
     stamp = datetime.fromisoformat(report["CreatedAt"].replace("Z", "+00:00"))
     if not -300 <= (datetime.now(timezone.utc) - stamp).total_seconds() <= 24 * 3600:

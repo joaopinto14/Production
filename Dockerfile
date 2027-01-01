@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
 # Keep the reviewed multi-architecture base reference explicit.
-FROM alpine:3.24@sha256:294b683cb724975bec92580e1e685676bd4b50bda910ddb8c51d4cabeaec77e6
+FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
-ARG VERSION=2.0.5
+ARG VERSION=2.1.0
 ARG PHP_VERSION=8.5
 ARG VARIANT=generic
 ARG VCS_REF=unknown
@@ -20,7 +20,7 @@ LABEL org.opencontainers.image.title="Production" \
       org.opencontainers.image.source="https://github.com/joaopinto14/Production" \
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.base.name="docker.io/library/alpine:3.24" \
+      org.opencontainers.image.base.name="docker.io/library/alpine:3.25" \
       io.joaopinto.production.php-version="${PHP_VERSION}" \
       io.joaopinto.production.variant="${VARIANT}" \
       io.joaopinto.production.runtime-user="www" \
@@ -39,7 +39,7 @@ ENV PRODUCTION_VERSION="${VERSION}" \
     PHP_INI_SCAN_DIR="/etc/php-active/conf.d:/etc/production/php/conf.d:/run/production/php/conf.d" \
     HOME="/tmp"
 
-RUN set -eux; \
+RUN --mount=type=bind,source=scripts/build-redis.sh,target=/build-redis.sh set -eux; \
     case "${PHP_VERSION}" in \
         8.3) PHP_SLOT=83 ;; \
         8.4) PHP_SLOT=84 ;; \
@@ -76,7 +76,6 @@ RUN set -eux; \
             php${PHP_SLOT}-pdo_mysql \
             php${PHP_SLOT}-pdo_pgsql \
             php${PHP_SLOT}-pdo_sqlite \
-            php${PHP_SLOT}-pecl-redis \
             php${PHP_SLOT}-zip \
         "; \
     fi; \
@@ -88,6 +87,7 @@ RUN set -eux; \
         su-exec \
         tzdata \
         ${PHP_PACKAGES}; \
+    if [ "${VARIANT}" = laravel ]; then sh /build-redis.sh "${PHP_SLOT}"; fi; \
     addgroup -S -g "${WWW_GID}" www; \
     adduser -S -D -H -u "${WWW_UID}" -G www www; \
     mkdir -p \

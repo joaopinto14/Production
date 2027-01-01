@@ -1,13 +1,13 @@
 # Support and maintenance policy
 
-Policy reviewed on 2026-10-21. This describes the maintained runtime matrix and
+Policy reviewed on 2027-01-01. This describes the maintained runtime matrix and
 the process for preparing updates; it is not a guarantee that an upstream fix is
 available or that a particular published digest has no vulnerabilities.
 
 ## Maintained matrix
 
 Production 2.x currently maintains **Generic** and **Laravel** for **PHP 8.3,
-8.4 and 8.5**, on **linux/amd64** and **linux/arm64**, using **Alpine 3.24**.
+8.4 and 8.5**, on **linux/amd64** and **linux/arm64**, using **Alpine 3.25**.
 PHP extensions remain part of the documented variant contract. They are updated
 as Alpine packages, not installed at container startup.
 
@@ -19,20 +19,20 @@ as Alpine packages, not installed at container startup.
 
 These are the [PHP project's dates](https://www.php.net/supported-versions.php),
 not promises that Alpine will ship every PHP branch until those dates.
-[Alpine 3.24 main support is listed until 2028-06-01](https://alpinelinux.org/releases/).
+[Alpine 3.25 main support is listed until 2028-11-01](https://alpinelinux.org/releases/).
 Alpine **community** support normally lasts only until the next stable Alpine
 release. PHP and several extensions come from community, so main's date alone
 does not establish support for the complete Production image.
 
 Review the matrix at least monthly and before every release, with particular
 attention to the next Alpine stable release. Support requires all of the
-following: upstream support, maintained Alpine packages for the complete variant,
+following: upstream support, maintained packages or reviewed stable PECL builds for the complete variant,
 availability on both architectures, and passing runtime/security validation.
 An upstream-supported PHP version is not sufficient by itself.
 
 ## Base pin and reviewed updates
 
-`Dockerfile` uses a literal `alpine:3.24@sha256:...` reference to the official
+`Dockerfile` uses a literal `alpine:3.25@sha256:...` reference to the official
 multi-architecture image index. The index pin selects the appropriate child
 manifest for each architecture and prevents the base changing silently.
 The old floating `ALPINE_VERSION` build argument is no longer used; a different
@@ -48,6 +48,19 @@ The base pin does **not** freeze `apk upgrade` or `apk add`. Repositories remain
 mutable. Each candidate therefore retains the actual package inventory and image
 ID, together with the base index, resolved base manifest and scanner identity.
 Independent rebuilds are not claimed to be byte-for-byte reproducible.
+
+## Stable PHP extensions
+
+Alpine 3.25 currently offers RC builds of Redis and igbinary. For Laravel,
+`scripts/build-redis.sh` builds final PECL releases of igbinary, MessagePack
+and Redis from SHA-256 pinned archives. It removes an unused legacy header
+include from igbinary for PHP 8.5. The three local APKs are installed offline
+with remote repositories disabled. They are unsigned and built inside the
+image build. Compiler packages and sources are removed before the layer closes.
+Review the pins and the PHP compatibility edit on each upgrade. Compare the
+resulting inventory to PECL advisories directly, since Alpine advisories may
+not cover locally built packages. Return to distribution packages when they
+meet the same stable version and serializer requirements.
 
 ## Manual package updates and candidate validation
 

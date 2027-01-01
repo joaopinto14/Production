@@ -1,6 +1,21 @@
-# TODO — Production
+# TODO — Production 2.1.0
 
-Lista de trabalho para todo o projeto. Atualizada em **30/10/2026**.
+A versão publicada é a 2.0.4. A 2.1.0 está em preparação na branch dev.
+Os resultados locais estão no [relatório de validação](reports/validacao-2.1.0.md).
+
+## Antes do lançamento
+
+- [x] Alinhar a versão, os exemplos, as notas e a comparação com a 2.0.4.
+- [x] Documentar os atalhos Laravel, a mudança de utilizador, os limites PHP e os logs.
+- [x] Executar a suite AMD64, os testes ARM64 por emulação e os builds e scans de ambas as arquiteturas.
+- [ ] Rever os resultados locais e integrar a revisão no fluxo de CI.
+- [ ] Confirmar os testes e scans nativos de cada digest antes da promoção,
+  conforme o [procedimento de release](docs/RELEASING.md).
+
+## Histórico e melhorias futuras
+
+O registo abaixo reflete a preparação da 2.0.4 em outubro de 2026.
+As referências a publicação pendente, manutenção e testes correspondem a essa data.
 
 **P0:** necessário antes de utilizar o cenário ou funcionalidade em causa em produção.
 **P1:** necessário para fiabilidade, segurança e operação. **P2:** melhoria ou consolidação da imagem.
@@ -15,7 +30,7 @@ A release pública 2.0.3 continua histórica: não foi substituída nem publicad
 uma nova versão nesta tarefa. A correção adicional de órfãos em 30/10 tem evidência separada e substitui a validação da árvore anterior sem init. O merge, a execução dos novos workflows e a
 publicação/validação dos digests finais continuam a ser passos de release.
 
-## Estado atual
+## Estado em outubro de 2026
 
 Runtime Alpine 3.24/Nginx/PHP-FPM, Generic e Laravel para PHP 8.3/8.4/8.5,
 UID/GID 10001:10001 e porta 8080. Sem instalação de pacotes no arranque.
@@ -264,7 +279,7 @@ contratos atuais.
 
 - [ ] **Manutenção adicional:** centralizar progressivamente VERSION nas ferramentas; a coerência de Dockerfile/Bake/testes e documentação de 2.0.4 já está verificada.
 
-## Ordem sugerida
+## Ordem sugerida em outubro de 2026
 
 Preparação adicional de 31/10: o workflow passa a guardar resultados/logs de todas
 as suites, vinculados aos IDs analisados; a promoção exige estes resultados e os

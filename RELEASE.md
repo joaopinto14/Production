@@ -1,6 +1,13 @@
-# Production 2.0.5 — Simpler Laravel services
+# Production 2.1.0 — Simpler Laravel services
 
 Run Generic and Laravel on PHP 8.3, 8.4 and 8.5, on amd64 and ARM64.
+
+## Runtime updates
+
+The base moves to Alpine 3.25.1. PHP 8.5 remains the default. Laravel uses
+Redis 6.4.0, igbinary 3.2.16 and MessagePack 3.0.2 built from verified PECL
+archives to avoid distribution release candidates. Review shared cache and
+session compatibility before rolling out across mixed application versions.
 
 ## Laravel commands
 
@@ -27,11 +34,15 @@ published image's SBOM and scans; build a derived image for reproducible package
 
 ## Upgrade checks
 
-Explicit UID 0 overrides drop to www even without extra packages. Check volume
-ownership and maintenance commands before upgrading. Keep permanent dependencies
-in a derived image for offline starts. Startup fails when PHP cannot apply
-PHP_MEMORY_LIMIT. Nginx access logs retain the original request path and omit
-the query and Referer field. Update log consumers that expect http_referer.
+- Explicit UID 0 overrides drop to `www` even without extra packages. Check
+  volume ownership and maintenance commands before upgrading.
+- Keep permanent dependencies in a derived image for offline starts.
+- Use positive decimal limits without leading zeros. Only `PHP_MEMORY_LIMIT`
+  accepts `-1`. Startup verifies `memory_limit`, `upload_max_filesize` and
+  `post_max_size` before executing web or CLI commands.
+- Set `stop_grace_period: 40s` for the default 30-second web shutdown.
+- Nginx access logs retain the original request path and omit the query and
+  Referer field. Update log consumers that expect `http_referer`.
 
 ## Automatic health checks
 
@@ -48,7 +59,7 @@ Swarm-style entrypoints, application exit codes, signal forwarding, read-only
 filesystems and adopted orphan collection while the service stays alive. The
 existing web, security and release gates remain required.
 
-Version 2.0.4 tags and digests remain immutable. Publication of 2.0.5 requires the
+Version 2.0.4 tags and digests remain immutable. Publication of 2.1.0 requires the
 normal native amd64/ARM64 scans and runtime tests, package/source comparisons,
 SBOM/provenance verification and signing of the exact promoted indexes. This
 file describes the target release; it is not evidence of publication.

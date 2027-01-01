@@ -11,3 +11,4 @@
 !php/php-fpm.conf
 !php/www.conf
 !php/settings.ini
+!scripts/build-redis.sh

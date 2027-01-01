@@ -54,7 +54,7 @@ class PolicyTests(unittest.TestCase):
 
     def test_drafts_prereleases_and_non_version_tags_are_excluded(self):
         releases = [dict(tag_name='v2.0.4', draft=False, prerelease=False),
-                    dict(tag_name='v2.0.5', draft=True, prerelease=False),
+                    dict(tag_name='v2.1.0', draft=True, prerelease=False),
                     dict(tag_name='v2.1.0', draft=False, prerelease=True),
                     dict(tag_name='other', draft=False, prerelease=False)]
         with patch.object(automation, 'api', return_value=releases):
@@ -65,10 +65,10 @@ class PolicyTests(unittest.TestCase):
             result = subprocess.CompletedProcess([], 1, '', error)
             with self.subTest(error=error), patch.object(automation.subprocess, 'run', return_value=result):
                 if '(HTTP 404)' in error:
-                    self.assertIsNone(automation.api(REPO, 'git/ref/tags/v2.0.5', missing=True))
+                    self.assertIsNone(automation.api(REPO, 'git/ref/tags/v2.1.0', missing=True))
                 else:
                     with self.assertRaises(RuntimeError):
-                        automation.api(REPO, 'git/ref/tags/v2.0.5', missing=True)
+                        automation.api(REPO, 'git/ref/tags/v2.1.0', missing=True)
 
 
 class ReleaseTests(unittest.TestCase):
@@ -76,7 +76,7 @@ class ReleaseTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        (self.root / 'VERSION').write_text('2.0.5\n')
+        (self.root / 'VERSION').write_text('2.1.0\n')
         for name, value in (('main_revision', MAIN), ('published_versions', ['2.0.4'])):
             mock = patch.object(automation, name, return_value=value)
             mock.start()
@@ -88,12 +88,12 @@ class ReleaseTests(unittest.TestCase):
     def test_prepare_continues_in_the_same_workflow_without_dispatching_another_run(self):
         with patch.object(automation, 'api', return_value=None) as api:
             result = automation.prepare_release(REPO, MAIN, self.root)
-        self.assertEqual(result, dict(tag='v2.0.5', revision=MAIN))
+        self.assertEqual(result, dict(tag='v2.1.0', revision=MAIN))
         writes = [call.args for call in api.call_args_list if len(call.args) > 2]
-        self.assertEqual(writes, [(REPO, 'git/refs', 'POST', {'ref': 'refs/tags/v2.0.5', 'sha': MAIN})])
+        self.assertEqual(writes, [(REPO, 'git/refs', 'POST', {'ref': 'refs/tags/v2.1.0', 'sha': MAIN})])
 
     def test_prepare_outputs_the_original_source_and_leaves_skipped_runs_empty(self):
-        for result in (dict(tag='v2.0.5', revision=CANDIDATE), None):
+        for result in (dict(tag='v2.1.0', revision=CANDIDATE), None):
             output = self.root / 'output'
             output.write_text('')
             with self.subTest(result=result), patch.object(sys, 'argv', [
@@ -102,10 +102,10 @@ class ReleaseTests(unittest.TestCase):
                     patch.object(automation, 'prepare_release', return_value=result) as start:
                 automation.main()
             start.assert_called_once_with(REPO, MAIN)
-            self.assertEqual(output.read_text(), f'tag=v2.0.5\nrevision={CANDIDATE}\n' if result else '')
+            self.assertEqual(output.read_text(), f'tag=v2.1.0\nrevision={CANDIDATE}\n' if result else '')
 
     def test_published_version_and_superseded_ci_never_dispatch(self):
-        for name, value in (('published_versions', ['2.0.4', '2.0.5']), ('main_revision', MERGE)):
+        for name, value in (('published_versions', ['2.0.4', '2.1.0']), ('main_revision', MERGE)):
             with self.subTest(name=name), patch.object(automation, name, return_value=value), \
                     patch.object(automation, 'api') as api:
                 automation.prepare_release(REPO, MAIN, self.root)
@@ -125,7 +125,7 @@ class ReleaseTests(unittest.TestCase):
             responses = ([{'object': {'type': 'tag', 'sha': MERGE}}] if annotated else []) + [
                 {'object': {'type': 'commit', 'sha': CANDIDATE}},
                 {'status': 'ahead', 'merge_base_commit': {'sha': CANDIDATE}},
-                {'content': base64.b64encode(b'2.0.5\n').decode()}, None]
+                {'content': base64.b64encode(b'2.1.0\n').decode()}, None]
             with self.subTest(annotated=annotated), patch.object(automation, 'api', side_effect=responses) as api:
                 automation.prepare_release(REPO, MAIN, self.root)
             reads = [call.args[1] for call in api.call_args_list if len(call.args) == 2]
@@ -135,7 +135,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_recovery_rejects_wrong_tag_version_and_unproven_ancestry(self):
         for comparison, tag_version in (
-                ({'status': 'ahead', 'merge_base_commit': {'sha': MERGE}}, b'2.0.5'),
+                ({'status': 'ahead', 'merge_base_commit': {'sha': MERGE}}, b'2.1.0'),
                 ({'status': 'ahead', 'merge_base_commit': {'sha': CANDIDATE}}, b'2.0.4')):
             responses = [{'object': {'type': 'commit', 'sha': CANDIDATE}}, comparison,
                          {'content': base64.b64encode(tag_version).decode()}]
@@ -156,7 +156,7 @@ class ReleaseTests(unittest.TestCase):
                 {'object': {'type': 'tag', 'sha': CANDIDATE}},
                 {'object': {'type': 'commit', 'sha': MAIN}}]) as api:
             result = automation.prepare_release(REPO, MAIN, self.root)
-        self.assertEqual(result, dict(tag='v2.0.5', revision=MAIN))
+        self.assertEqual(result, dict(tag='v2.1.0', revision=MAIN))
         self.assertTrue(all(len(call.args) == 2 for call in api.call_args_list))
 
 
@@ -177,17 +177,17 @@ class SourceNotesTests(unittest.TestCase):
             (root / 'added').write_text('added\n')
             git('add', '-A')
             git('commit', '-qm', 'Update package inventory')
-            git('tag', 'v2.0.5')
+            git('tag', 'v2.1.0')
             revision = git('rev-parse', 'HEAD')
-            report = notes.source_changes(root, REPO, '2.0.4', '2.0.5', revision)
+            report = notes.source_changes(root, REPO, '2.0.4', '2.1.0', revision)
             self.assertEqual({item['change']: item['path'] for item in report['files']},
                              {'A': 'added', 'M': 'modified', 'D': 'removed'})
             rendered = notes.markdown(report)
-            self.assertIn('compare/v2.0.4...v2.0.5', rendered)
+            self.assertIn('compare/v2.0.4...v2.1.0', rendered)
             self.assertIn('Update package inventory', rendered)
             self.assertIn('### Added files', rendered)
             with self.assertRaisesRegex(ValueError, 'does not match'):
-                notes.source_changes(root, REPO, '2.0.4', '2.0.5', MAIN)
+                notes.source_changes(root, REPO, '2.0.4', '2.1.0', MAIN)
 
 
 class RepositorySettingsTests(unittest.TestCase):

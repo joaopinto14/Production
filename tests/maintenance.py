@@ -75,10 +75,16 @@ class BaseTests(unittest.TestCase):
 
 
 class ScanTests(unittest.TestCase):
+    def test_pre_release_packages_block_promotion(self):
+        for version in ("6.4.0_rc2-r0", "3.2.17RC1-r0", "1.0_beta1-r0"):
+            self.report["Results"][0]["Packages"][0]["Version"] = version
+            with self.subTest(version=version), self.assertRaisesRegex(ValueError, "Pre-release"):
+                candidates.blocking_vulnerabilities(self.report, "sha256:candidate", {"musl": version})
+
     def setUp(self):
         self.report = {
             "SchemaVersion": 2, "ArtifactType": "container_image",
-            "Trivy": {"Version": "0.76.1"}, "CreatedAt": datetime.now(timezone.utc).isoformat(),
+            "Trivy": {"Version": "0.77.0"}, "CreatedAt": datetime.now(timezone.utc).isoformat(),
             "Metadata": {"ImageID": "sha256:candidate", "OS": {"Family": "alpine", "EOSL": False}},
             "Results": [{"Class": "os-pkgs", "Packages": [{"Name": "musl", "Version": "1"}],
                          "Vulnerabilities": []}],

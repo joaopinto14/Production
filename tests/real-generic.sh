@@ -37,6 +37,10 @@ switch ($path) {
         echo PHP_VERSION . '|' . PHP_SAPI . '|' . (extension_loaded('Zend OPcache') && (opcache_get_status(false)['opcache_enabled'] ?? false) ? 'opcache' : 'no-opcache');
         break;
 
+    case '/limits':
+        echo implode('|', array_map('ini_get', ['memory_limit', 'upload_max_filesize', 'post_max_size']));
+        break;
+
     case '/route/example':
         echo 'front-controller-ok';
         break;
@@ -83,6 +87,7 @@ PHP
     log "Starting real generic app on PHP ${php_version}"
     docker run -d \
         --name "${container}" \
+        -e PHP_MEMORY_LIMIT=192M -e UPLOAD_MAX_SIZE=3M \
         --security-opt no-new-privileges:true \
         -v "${app_dir}:/var/www/html:ro" \
         "${image}" >/dev/null
@@ -94,6 +99,7 @@ PHP
     assert_contains "${runtime}" "${php_version}." "runtime PHP version (${php_version})"
     assert_contains "${runtime}" 'fpm-fcgi' "runtime SAPI (${php_version})"
     assert_eq opcache "${runtime##*|}" "runtime OPcache (${php_version})"
+    assert_eq '192M|3M|3M' "$(http_body "${container}" /limits)" "effective FPM limits (${php_version})"
     assert_eq 'front-controller-ok' "$(http_body "${container}" /route/example)" "front controller (${php_version})"
     assert_eq 'static-real-ok' "$(http_body "${container}" /asset.txt)" "static file (${php_version})"
     assert_eq 'tmp-ok' "$(http_body "${container}" /tmp-write)" "tmp write (${php_version})"

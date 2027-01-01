@@ -83,7 +83,7 @@ class PromotionTests(unittest.TestCase):
                                    image_id="sha256:" + target,
                                    database=dict(Version=2, UpdatedAt=now, DownloadedAt=now)))
                 (directory / f"trivy-{suffix}.json").write_text(json.dumps(dict(
-                    SchemaVersion=2, ArtifactType="container_image", Trivy={"Version": "0.76.1"}, CreatedAt=now,
+                    SchemaVersion=2, ArtifactType="container_image", Trivy={"Version": "0.77.0"}, CreatedAt=now,
                     Metadata=dict(ImageID="sha256:config", OS=dict(Family="alpine", EOSL=False)),
                     Results=[dict(Class="os-pkgs", Packages=[dict(Name="musl", Version="1")])]
                 )))
