@@ -1,0 +1,30 @@
+name: Docker Hub credentials
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+-[0-9]+-[0-9]+-preflight-[0-9a-f]+'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check Docker Hub access without publishing
+    if: >-
+      ${{ github.repository == 'joaopinto14/Production' &&
+          (github.event_name == 'push' || github.ref == 'refs/heads/main') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 3
+    environment: release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/check-dockerhub.py
+          sparse-checkout-cone-mode: false
+      - name: Check authentication, pull and push grants, and manifest access
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: python3 -I scripts/check-dockerhub.py

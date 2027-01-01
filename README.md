@@ -1,13 +1,13 @@
-# Production 2.0.4
+# Production 2.1.0
 
-> **Release status:** 2.0.4 is being prepared and is not yet published. Examples
+> **Release status:** 2.1.0 is being prepared and is not yet published. Examples
 > below describe the target release; use a published version until its release
 > workflow succeeds. See the [release procedure](docs/RELEASING.md) and
 > [security policy](SECURITY.md).
 
 **Production** is a small, production-focused Docker image for running **PHP applications** with **Nginx + PHP-FPM** already configured.
 
-Production 2.0.4 blocks PHP source-file exposure, drains active requests during shutdown and checks PHP-FPM readiness. Releases scan and test the exact staged digests on both architectures before signing and promotion.
+Production now simplifies Laravel services with `scheduler`, `queue` and `artisan` commands, a stable `production` entrypoint and automatic web/CLI health checks. Releases scan and test the exact staged digests on both architectures before signing and promotion.
 
 It is designed to keep deployment simple: your application is prepared during the build/deployment stage, mounted or copied into the container, and Production provides the web runtime.
 
@@ -16,7 +16,7 @@ Production is available in two variants:
 - **Generic** — for general PHP applications;
 - **Laravel** — for Laravel applications, with Laravel-oriented PHP extensions and Nginx configuration.
 
-Production 2.0 supports:
+Production 2.1 supports:
 
 - PHP **8.3**, **8.4**, and **8.5**;
 - `linux/amd64` and `linux/arm64`;
@@ -41,6 +41,8 @@ Every release includes a package-change report with previous/new versions for ea
 
 ## Table of contents
 
+- [Upgrade from 2.0.4](MIGRATION.md#moving-to-210-simpler-laravel-services)
+- [Extra packages at startup](#extra-packages-at-startup)
 - [Quick start](#quick-start)
 - [Which image should I use?](#which-image-should-i-use)
 - [Stable tags](#stable-tags)
@@ -72,7 +74,7 @@ If your application has an `index.php` file in its root directory:
 docker run --rm \
   -p 8080:8080 \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.0.4-php8.5
+  joaopinto14/production:2.1.0-php8.5
 ```
 
 Open:
@@ -105,7 +107,7 @@ docker run --rm \
   -v "$PWD:/var/www/html:ro" \
   -v "$PWD/storage:/var/www/html/storage" \
   -v "$PWD/bootstrap/cache:/var/www/html/bootstrap/cache" \
-  joaopinto14/production:2.0.4-laravel-php8.5
+  joaopinto14/production:2.1.0-laravel-php8.5
 ```
 
 Open:
@@ -131,15 +133,15 @@ as its document root.
 Use the Generic variant for PHP applications that do not need Laravel-specific configuration or extensions.
 
 ```text
-joaopinto14/production:2.0.4-php8.3
-joaopinto14/production:2.0.4-php8.4
-joaopinto14/production:2.0.4-php8.5
+joaopinto14/production:2.1.0-php8.3
+joaopinto14/production:2.1.0-php8.4
+joaopinto14/production:2.1.0-php8.5
 ```
 
 Recommended example for PHP 8.5:
 
 ```text
-joaopinto14/production:2.0.4-php8.5
+joaopinto14/production:2.1.0-php8.5
 ```
 
 ## Laravel
@@ -147,15 +149,15 @@ joaopinto14/production:2.0.4-php8.5
 Use the Laravel variant for Laravel applications.
 
 ```text
-joaopinto14/production:2.0.4-laravel-php8.3
-joaopinto14/production:2.0.4-laravel-php8.4
-joaopinto14/production:2.0.4-laravel-php8.5
+joaopinto14/production:2.1.0-laravel-php8.3
+joaopinto14/production:2.1.0-laravel-php8.4
+joaopinto14/production:2.1.0-laravel-php8.5
 ```
 
 Recommended example for PHP 8.5:
 
 ```text
-joaopinto14/production:2.0.4-laravel-php8.5
+joaopinto14/production:2.1.0-laravel-php8.5
 ```
 
 The Laravel variant adds commonly required extensions for MySQL/MariaDB, PostgreSQL, SQLite, Redis, `intl`, `bcmath`, `pcntl`, and `zip`.
@@ -165,16 +167,16 @@ The Laravel variant adds commonly required extensions for MySQL/MariaDB, Postgre
 
 # Stable tags
 
-Production 2.0.4 publishes immutable version tags and convenient stable aliases.
+The 2.1.0 release will use the following immutable version tags and stable aliases.
 
 | Purpose | Tag |
 |---|---|
-| Generic PHP 8.3 | `joaopinto14/production:2.0.4-php8.3` |
-| Generic PHP 8.4 | `joaopinto14/production:2.0.4-php8.4` |
-| Generic PHP 8.5 | `joaopinto14/production:2.0.4-php8.5` |
-| Laravel PHP 8.3 | `joaopinto14/production:2.0.4-laravel-php8.3` |
-| Laravel PHP 8.4 | `joaopinto14/production:2.0.4-laravel-php8.4` |
-| Laravel PHP 8.5 | `joaopinto14/production:2.0.4-laravel-php8.5` |
+| Generic PHP 8.3 | `joaopinto14/production:2.1.0-php8.3` |
+| Generic PHP 8.4 | `joaopinto14/production:2.1.0-php8.4` |
+| Generic PHP 8.5 | `joaopinto14/production:2.1.0-php8.5` |
+| Laravel PHP 8.3 | `joaopinto14/production:2.1.0-laravel-php8.3` |
+| Laravel PHP 8.4 | `joaopinto14/production:2.1.0-laravel-php8.4` |
+| Laravel PHP 8.5 | `joaopinto14/production:2.1.0-laravel-php8.5` |
 
 Stable aliases:
 
@@ -226,7 +228,7 @@ The runtime manager:
 - performs graceful shutdown;
 - stops the container if Nginx or PHP-FPM exits unexpectedly.
 
-Production 2.0 does **not** use Supervisor, systemd, or Python.
+Production 2.1 does **not** use Supervisor, systemd, or Python.
 
 ## Web mode
 
@@ -249,9 +251,9 @@ If you provide another command, Production runs it beneath Tini without starting
 Example:
 
 ```bash
-docker run --rm --no-healthcheck \
+docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.0.4-laravel-php8.5 \
+  joaopinto14/production:2.1.0-laravel-php8.5 \
   php artisan about
 ```
 
@@ -282,7 +284,7 @@ Run it with:
 docker run --rm \
   -p 8080:8080 \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.0.4-php8.5
+  joaopinto14/production:2.1.0-php8.5
 ```
 
 ## Custom document root
@@ -294,7 +296,7 @@ docker run --rm \
   -p 8080:8080 \
   -e DOCUMENT_ROOT=/var/www/html/public \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.0.4-php8.5
+  joaopinto14/production:2.1.0-php8.5
 ```
 
 ---
@@ -354,7 +356,7 @@ docker run --rm \
   -v "$PWD:/var/www/html:ro" \
   -v "$PWD/storage:/var/www/html/storage" \
   -v "$PWD/bootstrap/cache:/var/www/html/bootstrap/cache" \
-  joaopinto14/production:2.0.4-laravel-php8.5
+  joaopinto14/production:2.1.0-laravel-php8.5
 ```
 
 ## Direct PHP file protection
@@ -383,49 +385,156 @@ This reduces the application's exposed PHP surface and keeps requests routed thr
 
 The same Laravel image can be used for different application services.
 
+| Command | Runs | Example with arguments |
+|---|---|---|
+| `scheduler` | `php artisan schedule:work` | `scheduler --verbose` |
+| `queue` | `php artisan queue:work` | `queue --queue=critical,default --tries=3` |
+| `artisan` | `php artisan` | `artisan migrate --force` |
+
+These shortcuts require the Laravel image and a prepared application, including
+`artisan` and `vendor/`, mounted in `/var/www/html` or the configured working
+directory. Arguments after the shortcut are passed to Artisan unchanged.
+
+Each example below includes a Docker command and a standalone Compose setup.
+For Compose, save the YAML as `compose.yaml` in the application directory, then
+run the command shown below it. Migrations and other one-off commands use the
+`tools` profile so a normal `docker compose up` does not start them.
+
 ## Queue worker
 
+**Docker command**
+
 ```bash
-docker run --rm --no-healthcheck \
+docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.0.4-laravel-php8.5 \
-  php artisan queue:work
+  joaopinto14/production:2.1.0-laravel-php8.5 \
+  queue --tries=3
+```
+
+**Docker Compose**
+
+```yaml
+services:
+  queue:
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    command: ["queue", "--tries=3"]
+    restart: unless-stopped
+    volumes:
+      - ./:/var/www/html
+```
+
+```bash
+docker compose up -d queue
 ```
 
 ## Scheduler
 
+**Docker command**
+
 ```bash
-docker run --rm --no-healthcheck \
+docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.0.4-laravel-php8.5 \
-  php artisan schedule:work
+  joaopinto14/production:2.1.0-laravel-php8.5 \
+  scheduler
+```
+
+**Docker Compose**
+
+```yaml
+services:
+  scheduler:
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    command: ["scheduler"]
+    restart: unless-stopped
+    volumes:
+      - ./:/var/www/html
+```
+
+```bash
+docker compose up -d scheduler
 ```
 
 ## Migrations
 
+**Docker command**
+
 ```bash
-docker run --rm --no-healthcheck \
+docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.0.4-laravel-php8.5 \
-  php artisan migrate --force
+  joaopinto14/production:2.1.0-laravel-php8.5 \
+  artisan migrate --force
+```
+
+**Docker Compose**
+
+```yaml
+services:
+  migrate:
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    command: ["artisan", "migrate", "--force"]
+    profiles: ["tools"]
+    volumes:
+      - ./:/var/www/html
+```
+
+```bash
+docker compose --profile tools run --rm migrate
 ```
 
 ## Other Artisan commands
 
+**Docker command**
+
 ```bash
-docker run --rm --no-healthcheck \
+docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.0.4-laravel-php8.5 \
-  php artisan about
+  joaopinto14/production:2.1.0-laravel-php8.5 \
+  artisan about
 ```
 
-Tini remains active in CLI mode to collect adopted descendants after their parents exit. Keep the image entrypoint when overriding `command`; replacing `entrypoint` bypasses the built-in init unless the replacement retains `/sbin/tini -s --`. A wrapper script should `exec` its main command so signals reach it.
+**Docker Compose**
+
+```yaml
+services:
+  artisan:
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    command: ["artisan", "about"]
+    profiles: ["tools"]
+    volumes:
+      - ./:/var/www/html
+```
+
+```bash
+docker compose --profile tools run --rm artisan
+```
+
+The shortcuts are available in Laravel images and preserve arguments. Full
+commands such as `php artisan schedule:work` remain supported. A missing Artisan
+application or a shortcut used on a Generic image fails with a clear error.
+
+The stable `production` entrypoint starts Tini, which collects adopted descendants
+after their parents exit. Keep this entrypoint when overriding `command`.
+For an existing Swarm/Portainer service with a saved `php artisan` entrypoint,
+replace that override explicitly:
+
+```yaml
+entrypoint: ["production"]
+command: ["scheduler"]
+```
+
+New services can omit `entrypoint`. A replacement entrypoint bypasses the image's
+initialization unless it invokes `production` or retains the original Tini chain.
+A wrapper script should `exec` its main command so signals reach it.
 
 An init can reap adopted orphans, but cannot call `wait` for children still owned by a living application process. Such a parent must use `proc_close`/`waitpid` (or its process library's equivalent). Use PPID to identify that case; zombies are already dead, so sending them SIGKILL does not remove them.
 
 For older images, Docker's `--init` or Compose `init: true` adds an init without waiting for this release. Recreate the affected container to apply it; restarting an unchanged container does not add init. For example, add `init: true` to the existing affected service, then run `docker compose up -d --force-recreate <service>` during an appropriate restart window. Keep its existing volumes/environment and use its normal shutdown grace period. See [Docker's init documentation](https://docs.docker.com/reference/compose-file/services/#init). Run `python3 scripts/zombie-report.py` on the affected Docker host to map zombies to containers and parent PIDs without collecting process arguments or environment values.
 
-In CLI mode, **Nginx and PHP-FPM are not started**. Disable the inherited HTTP health check with `--no-healthcheck` (or Compose `healthcheck: { disable: true }`), or replace it with a check appropriate to the worker. Disabling it does not monitor queue progress.
+In CLI mode, **Nginx and PHP-FPM are not started**. The built-in health check
+automatically checks foreground process liveness, so workers and schedulers do
+not need to disable an HTTP probe. This does not monitor task progress or queue
+throughput. An application-specific health check can still replace it, and
+`--no-healthcheck` remains available.
 
 ---
 
@@ -441,6 +550,12 @@ Production is intentionally configured through a small set of environment variab
 | `UPLOAD_MAX_SIZE` | `8M` | PHP upload limits and Nginx request body limit |
 | `SHUTDOWN_TIMEOUT` | `30` | Total web shutdown deadline in seconds, integer 1–300; set the orchestrator stop timeout higher |
 
+Use positive decimal bytes for `PHP_MEMORY_LIMIT` and `UPLOAD_MAX_SIZE`, optionally
+followed by K, M or G (case insensitive). Zero and leading zeros are rejected.
+Only `PHP_MEMORY_LIMIT` accepts `-1` for unlimited memory. Web and CLI startup
+check that PHP applied the requested memory, file upload and total POST limits.
+Allow room for multipart headers within the total request limit.
+
 ## Example
 
 ```bash
@@ -450,7 +565,7 @@ docker run --rm \
   -e PHP_MEMORY_LIMIT=512M \
   -e UPLOAD_MAX_SIZE=64M \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.0.4-php8.5
+  joaopinto14/production:2.1.0-php8.5
 ```
 
 Values are validated before configuration files are written. Memory accepts bytes, K/M/G suffixes, or `-1`; upload size accepts bytes or K/M/G suffixes (case-insensitive). Web document roots must be absolute paths containing letters, digits, `/`, `.`, `_`, or `-`. Line breaks and configuration directives are rejected.
@@ -487,9 +602,9 @@ Expected response:
 ok
 ```
 
-`/healthz` is Nginx liveness and retains its `ok` response. `/readyz` also sends a FastCGI ping to PHP-FPM and returns `ready`; a missing/unresponsive FPM socket makes readiness fail. Docker's default HEALTHCHECK now uses `/readyz` with a two-second request timeout. Both paths are reserved runtime endpoints and disclose no FPM status or application details. Application database/cache readiness belongs in the application's own endpoint.
+`/healthz` is Nginx liveness and retains its `ok` response. `/readyz` also sends a FastCGI ping to PHP-FPM and returns `ready`; a missing/unresponsive FPM socket makes readiness fail. Docker's default HEALTHCHECK uses `production-healthcheck`: it probes `/readyz` with a two-second timeout in web mode and checks foreground process liveness in CLI mode. Both HTTP paths are reserved runtime endpoints and disclose no FPM status or application details. Application database/cache readiness belongs in the application's own endpoint.
 
-On TERM/INT/QUIT the runtime first drains Nginx, then stops PHP-FPM. `SHUTDOWN_TIMEOUT` is an integer from 1 to 300 seconds (default 30) for the complete shutdown. At the deadline the runtime kills remaining masters and exits with error. Set Docker `--stop-timeout` or Compose `stop_grace_period` above this value (for example 40 seconds for the default); otherwise the orchestrator can kill the container before it drains. Requests exceeding this deadline may be interrupted. For CLI workers/schedulers disable the inherited web probe with `--no-healthcheck` and define an application-specific check.
+On TERM/INT/QUIT the runtime first drains Nginx, then stops PHP-FPM. `SHUTDOWN_TIMEOUT` is an integer from 1 to 300 seconds (default 30) for the complete shutdown. At the deadline the runtime kills remaining masters and exits with error. Set Docker `--stop-timeout` or Compose `stop_grace_period` above this value (for example 40 seconds for the default); otherwise the orchestrator can kill the container before it drains. Requests exceeding this deadline may be interrupted. CLI workers/schedulers receive forwarded signals and use process liveness checks; use an application-specific check when task progress must be monitored.
 
 ---
 
@@ -503,7 +618,7 @@ Use:
 docker logs -f <container-name>
 ```
 
-This integrates naturally with Docker, Docker Swarm, Kubernetes, and external logging platforms. Access logs include the request query string and Referer: avoid secrets in URLs, apply retention/access controls, and redact these fields in your log pipeline where required. Forwarded headers are logged as untrusted input; configure trusted proxy handling in the application for your actual proxy network.
+This integrates naturally with Docker, Docker Swarm, Kubernetes, and external logging platforms. Nginx access logs omit query strings and the Referer field. Paths, error logs and application logs can still contain sensitive data. Avoid secrets in URLs and apply retention and access controls. Forwarded headers are logged as untrusted input; configure trusted proxy handling in the application for your actual proxy network.
 
 Nginx access logs are emitted in JSON format.
 
@@ -541,7 +656,7 @@ docker run --rm \
   --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777 \
   -p 8080:8080 \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.0.4-php8.5
+  joaopinto14/production:2.1.0-php8.5
 ```
 
 `/run/production` needs the runtime UID/GID even for CLI commands: the entrypoint writes PHP configuration there. If you build with custom `WWW_UID`/`WWW_GID`, use those values in every writable mount. `/tmp` needs mode `1777` for PHP upload/session temporary files.
@@ -552,7 +667,7 @@ For Laravel, `storage/` and `bootstrap/cache/` need separate writable volumes ow
 
 ## File permissions
 
-Production 2.0.4 **does not run `chown -R` or `chmod -R` on your application at startup**. The container starts directly as the non-root `www` user and never needs a privileged permission-fixing phase.
+Production 2.1.0 **does not run `chown -R` or `chmod -R` on your application at startup**. By default, the container starts directly as the non-root `www` user and never needs a privileged permission-fixing phase.
 
 The official images use a stable runtime identity:
 
@@ -581,8 +696,8 @@ The rest of the application can remain read-only to the runtime user.
 You can verify the runtime identity directly from the image:
 
 ```bash
-UID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.0.4-php8.5 -u)
-GID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.0.4-php8.5 -g)
+UID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.1.0-php8.5 -u)
+GID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.1.0-php8.5 -g)
 
 echo "$UID_RUNTIME:$GID_RUNTIME"
 ```
@@ -632,8 +747,14 @@ pdo_mysql
 pdo_pgsql
 pdo_sqlite
 redis
+igbinary
+msgpack
 zip
 ```
+
+Alpine 3.25 ships release candidates of Redis and igbinary. The image
+builds stable PECL releases of Redis, igbinary and MessagePack from pinned
+archives. See the [extension policy](SUPPORT.md#stable-php-extensions).
 
 This makes the Laravel variant ready to work with:
 
@@ -684,7 +805,8 @@ Production runtime
 ```yaml
 services:
   web:
-    image: joaopinto14/production:2.0.4-php8.5
+    stop_grace_period: 40s
+    image: joaopinto14/production:2.1.0-php8.5
     ports:
       - "8080:8080"
     environment:
@@ -700,7 +822,8 @@ services:
 ```yaml
 services:
   web:
-    image: joaopinto14/production:2.0.4-laravel-php8.5
+    stop_grace_period: 40s
+    image: joaopinto14/production:2.1.0-laravel-php8.5
     ports:
       - "8080:8080"
     environment:
@@ -713,19 +836,15 @@ services:
       - ./bootstrap/cache:/var/www/html/bootstrap/cache
 
   queue:
-    image: joaopinto14/production:2.0.4-laravel-php8.5
-    command: php artisan queue:work
-    healthcheck:
-      disable: true
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    command: ["queue"]
     restart: unless-stopped
     volumes:
       - ./:/var/www/html
 
   scheduler:
-    image: joaopinto14/production:2.0.4-laravel-php8.5
-    command: php artisan schedule:work
-    healthcheck:
-      disable: true
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    command: ["scheduler"]
     restart: unless-stopped
     volumes:
       - ./:/var/www/html
@@ -733,11 +852,51 @@ services:
 
 In production, secrets and application configuration should be supplied using the mechanism appropriate for your deployment platform.
 
+## Docker Swarm / Portainer scheduler
+
+This complete stack example uses the Laravel scheduler shortcut. Replace
+`/srv/my-laravel-app` with the prepared application directory on the node where
+the task runs. Keep the application's own database/network configuration, and
+add Swarm placement constraints if the bind mount is available on only one node.
+
+```yaml
+services:
+  scheduler:
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    entrypoint: ["production"]
+    command: ["scheduler"]
+    environment:
+      TIMEZONE: Europe/Lisbon
+      PHP_MEMORY_LIMIT: 256M
+    volumes:
+      - /srv/my-laravel-app:/var/www/html
+    healthcheck:
+      test: ["CMD", "production-healthcheck"]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 10s
+```
+
+The explicit `entrypoint` replaces a previously saved `php artisan` override;
+the explicit health check replaces a previously disabled HTTP check. New services
+can inherit both settings from the image. After updating the stack, confirm
+that the new task runs with Tini as PID 1 and reports a healthy CLI process:
+
+```bash
+docker exec <new-container-id> cat /proc/1/comm
+docker exec <new-container-id> production-healthcheck
+```
+
+The first command should print `tini`; the second should exit successfully.
+To run a queue worker instead, use `command: ["queue", "--tries=3"]`.
+
 ---
 
 # Multi-architecture support
 
-Production 2.0.4 is built and validated for:
+Production 2.1.0 is built and validated for:
 
 ```text
 linux/amd64
@@ -759,7 +918,7 @@ These attestations are registry metadata attached to the published image index. 
 
 The release workflow builds staging tags once and records their immutable index digests. Native amd64/arm64 jobs pull, inventory, scan and test those exact artifacts, including real applications. Reports must contain the complete APK package/version set and a vulnerability database updated/downloaded within 48 hours; fixable HIGH/CRITICAL vulnerabilities block promotion. Package comparisons and a draft GitHub Release are saved before version tags or aliases move. Keyless Cosign signatures are verified before promotion; copying the original index preserves its SBOM/provenance.
 
-To verify a tag-triggered release after publication, use `cosign verify --certificate-identity https://github.com/joaopinto14/Production/.github/workflows/release.yml@refs/tags/v2.0.4 --certificate-oidc-issuer https://token.actions.githubusercontent.com joaopinto14/production@sha256:<digest>`. A manually dispatched run uses the workflow's dispatch branch in the certificate identity (normally `refs/heads/main`); check its recorded run/ref. Always verify an immutable digest and the expected workflow identity.
+To verify a tag-triggered release after publication, use `cosign verify --certificate-identity https://github.com/joaopinto14/Production/.github/workflows/release.yml@refs/tags/v2.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com joaopinto14/production@sha256:<digest>`. A manually dispatched run uses the workflow's dispatch branch in the certificate identity (normally `refs/heads/main`); check its recorded run/ref. Always verify an immutable digest and the expected workflow identity.
 
 Attestations are intentionally enabled only for registry release targets. Local and test builds remain compatible with Docker engines using image stores that do not support attestations.
 
@@ -767,7 +926,7 @@ Attestations are intentionally enabled only for registry release targets. Local 
 
 # Testing
 
-Production 2.0 includes an extensive automated test suite.
+Production 2.1 includes an extensive automated test suite.
 
 Host prerequisites are Docker with Buildx, a POSIX shell and Python 3. Python is used only for release tooling/tests and is not installed in the runtime images.
 
@@ -776,7 +935,7 @@ If the Linux host can reach registries/GitHub but the Docker bridge cannot, crea
 To compare existing local amd64 images during release preparation:
 
 ```bash
-python3 scripts/package-report.py --previous-version 2.0.3 --version 2.0.4 \
+python3 scripts/package-report.py --previous-version 2.0.4 --version 2.1.0 \
   --repository production --platforms linux/amd64 --local --output reports/package-changes
 ```
 
@@ -833,21 +992,15 @@ Release validation additionally includes:
 # Support and maintenance
 
 See [SUPPORT.md](SUPPORT.md) for the maintained PHP/Alpine matrix, upstream support
-limits, reviewed base-digest updates and monthly package refreshes.
-Monthly refreshes use the existing CI and Release workflows: all six candidate
-variants are scanned and tested on native amd64/arm64 before the exact validated
-artifacts can replace eligible stable aliases. There is no separate daily
-maintenance workflow.
+limits, reviewed base-digest updates and manual maintenance updates.
 
 CI only builds, tests and scans changes on `dev`, `main` and pull requests.
 Successful main CI starts Release, which prepares the version and runs the
 publication gates in the same workflow. A pending version is recovered using its
 original tag and tested candidate digests, even if main has advanced; newer source
-changes require a new version. On day 1 of each
-month at 00:00 Europe/Lisbon, a separate workflow prepares a new patch release through a
-tested pull request to refresh packages. Versioned tags remain immutable; stable
-aliases move only after successful release validation. See the
-[automation and monthly release setup](docs/RELEASING.md#monthly-package-refresh).
+changes require a new version. Maintainers prepare version changes in a reviewed pull
+request. There are no scheduled package updates. See the
+[release procedure](docs/RELEASING.md#manual-package-updates).
 
 The Alpine base is pinned by multi-architecture index digest; APK package versions
 are still refreshed at build time and recorded in inventories. Maintenance fixes
@@ -1186,9 +1339,9 @@ PHP_MEMORY_LIMIT
 
 ---
 
-# Production 2.0 philosophy
+# Production 2.1 philosophy
 
-Production 2.0 follows one simple rule:
+Production 2.1 follows one simple rule:
 
 > **The build prepares the application. Production runs the application.**
 
@@ -1197,6 +1350,64 @@ Tools that are only needed to build or develop the project stay outside the fina
 This keeps the image smaller, more deterministic, and better suited for production deployments.
 
 ---
+
+## Memory limit validation
+
+Startup checks the effective PHP memory limit before running web or CLI commands.
+Use a positive size that PHP can apply or `-1` for unlimited memory. Values such
+as `0` or `1` fail startup. The limit applies per PHP execution.
+
+## Extra packages at startup
+
+For permanent dependencies, install packages in a derived image and return to
+`USER www` before deployment. For example, build this once in your pipeline
+and scan the resulting image.
+
+```dockerfile
+FROM joaopinto14/production:2.1.0-laravel-php8.5
+USER root
+RUN apk add --no-cache curl git
+USER www
+```
+
+Even without extra packages, a UID 0 override now drops to www for both web
+and CLI commands. Check writable mount ownership before upgrading. Other
+nonzero UIDs are preserved. The startup package option depends on APK network
+access on each start and runs before Tini. Allow time for setup in startup probes.
+
+
+Set `EXTRA_PACKAGES` to whitespace-separated Alpine package names to install
+packages before starting a web or CLI service. This works in Generic and Laravel
+images. Opt in to root startup explicitly; after installation, Production drops
+to `www` before starting Tini and the application.
+
+```yaml
+services:
+  app:
+    stop_grace_period: 40s
+    image: joaopinto14/production:2.1.0-laravel-php8.5
+    user: "0:0"
+    environment:
+      EXTRA_PACKAGES: "curl git"
+    volumes:
+      - ./app:/var/www/html
+    ports:
+      - "8080:8080"
+```
+
+The root filesystem must be writable and the configured Alpine repositories must
+be reachable. Installation failure stops startup. Only package names are accepted;
+options, version constraints, URLs and shell commands are rejected. PHP extension
+package names must match the image's PHP version (for example `php85-soap`).
+Startup installation may require Docker's default capabilities; hardened settings
+such as `cap_drop: [ALL]` can prevent installation or switching to `www`.
+
+Packages live in the container's writable layer, not in the original image. The
+installation command runs on every start; recreating the container installs them
+again. Startup packages are outside the published image's SBOM and scan results.
+For reproducible deployments, install packages in a derived image at build time.
+Without `EXTRA_PACKAGES`, the default non-root, read-only-compatible startup is
+unchanged. Overriding the entrypoint bypasses this setup; use `production`.
 
 # License
 

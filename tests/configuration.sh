@@ -9,9 +9,9 @@ IMAGE="$(image_for generic 8.5)"
 ensure_image "${IMAGE}"
 CONTAINER="production-config-$$"
 APP_DIR="$(mktemp -d)"
-mkdir -p "${APP_DIR}/custom"
-chmod 0755 "${APP_DIR}" "${APP_DIR}/custom"
-cat > "${APP_DIR}/custom/index.php" <<'EOF_PHP'
+mkdir -p "${APP_DIR}/custom__UPLOAD_MAX_SIZE__"
+chmod 0755 "${APP_DIR}" "${APP_DIR}/custom__UPLOAD_MAX_SIZE__"
+cat > "${APP_DIR}/custom__UPLOAD_MAX_SIZE__/index.php" <<'EOF_PHP'
 <?php
 echo implode('|', [
     ini_get('memory_limit'),
@@ -20,7 +20,7 @@ echo implode('|', [
     ini_get('date.timezone'),
 ]);
 EOF_PHP
-chmod 0644 "${APP_DIR}/custom/index.php"
+chmod 0644 "${APP_DIR}/custom__UPLOAD_MAX_SIZE__/index.php"
 
 cleanup() {
     remove_container "${CONTAINER}"
@@ -34,7 +34,7 @@ docker run -d \
     -e TIMEZONE=Europe/Lisbon \
     -e PHP_MEMORY_LIMIT=192M \
     -e UPLOAD_MAX_SIZE=2M \
-    -e DOCUMENT_ROOT=/var/www/html/custom \
+    -e DOCUMENT_ROOT=/var/www/html/custom__UPLOAD_MAX_SIZE__ \
     -v "${APP_DIR}:/var/www/html:ro" \
     "${IMAGE}" >/dev/null
 wait_healthy "${CONTAINER}"
@@ -48,7 +48,7 @@ assert_contains "${php_runtime}" 'post_max_size = 2M' "generated post_max_size"
 assert_contains "${php_runtime}" 'date.timezone = Europe/Lisbon' "generated timezone"
 
 nginx_dump="$(docker exec "${CONTAINER}" nginx -T 2>&1)"
-assert_contains "${nginx_dump}" 'root /var/www/html/custom;' "custom document root"
+assert_contains "${nginx_dump}" 'root /var/www/html/custom__UPLOAD_MAX_SIZE__;' "custom document root"
 assert_contains "${nginx_dump}" 'client_max_body_size 2M;' "Nginx upload limit"
 
 remove_container "${CONTAINER}"
@@ -82,6 +82,12 @@ check_invalid() {
     output="$(docker run --rm -e "${key}=${value}" "${IMAGE}" 2>&1)" && fail "${key} unexpectedly accepted an invalid value"
     assert_contains "${output}" "${message}" "invalid ${key} error"
 }
+check_invalid PHP_MEMORY_LIMIT 1 'Invalid PHP_MEMORY_LIMIT'
+for key in PHP_MEMORY_LIMIT UPLOAD_MAX_SIZE; do
+    for value in 0 0M 0100M 010M 008M 9999999999999999999999999G; do
+        check_invalid "${key}" "${value}" "Invalid ${key}"
+    done
+done
 check_invalid PHP_MEMORY_LIMIT 128MB 'Invalid PHP_MEMORY_LIMIT'
 check_invalid PHP_MEMORY_LIMIT '128M;display_errors=On' 'Invalid PHP_MEMORY_LIMIT'
 check_invalid UPLOAD_MAX_SIZE -1 'Invalid UPLOAD_MAX_SIZE'
@@ -91,6 +97,32 @@ check_invalid UPLOAD_MAX_SIZE "$(printf '8M\n8M')" 'line breaks'
 check_invalid DOCUMENT_ROOT '/var/www/html;include /tmp/evil.conf;' 'Invalid DOCUMENT_ROOT'
 check_invalid DOCUMENT_ROOT relative/path 'Invalid DOCUMENT_ROOT'
 check_invalid TIMEZONE '../UTC' 'Invalid timezone'
+
+log "Rejecting ineffective PHP upload directives before CLI execution"
+for directive in upload_max_filesize post_max_size; do
+    printf '%s = 1M\n' "${directive}" > "${APP_DIR}/override.ini"
+    chmod 0644 "${APP_DIR}/override.ini"
+    if output="$(docker run --rm --network none -e UPLOAD_MAX_SIZE=2M \
+        -v "${APP_DIR}/override.ini:/run/production/php/conf.d/zz-override.ini:ro" \
+        "${IMAGE}" php -v 2>&1)"; then
+        fail "CLI accepted an ineffective ${directive}"
+    fi
+    assert_contains "${output}" "Invalid UPLOAD_MAX_SIZE: PHP could not apply ${directive}" "effective ${directive}"
+done
+
+log "Accepting decimal bytes and mixed-case units across PHP versions"
+for version in ${PHP_VERSIONS:-8.3 8.4 8.5}; do
+    version_image="$(image_for generic "${version}")"
+    if output="$(docker run --rm --network none -e PHP_MEMORY_LIMIT=1 "${version_image}" php -v 2>&1)"; then
+        fail "PHP ${version} CLI accepted an ineffective memory limit"
+    fi
+    assert_contains "${output}" 'Invalid PHP_MEMORY_LIMIT: PHP could not apply memory_limit' "effective CLI memory limit (${version})"
+    docker run --rm --network none -e PHP_MEMORY_LIMIT=134217728 -e UPLOAD_MAX_SIZE=512k \
+        "${version_image}" php -r '
+        exit(ini_parse_quantity(ini_get("memory_limit")) === 134217728
+            && ini_parse_quantity(ini_get("upload_max_filesize")) === 524288
+            && ini_parse_quantity(ini_get("post_max_size")) === 524288 ? 0 : 1);'
+done
 
 log "Preserving unlimited PHP memory and case-insensitive size units"
 docker run --rm -e PHP_MEMORY_LIMIT=-1 -e UPLOAD_MAX_SIZE=2m "${IMAGE}" php -r \

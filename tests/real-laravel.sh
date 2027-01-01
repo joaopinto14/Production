@@ -6,7 +6,7 @@ set -eu
 section "Real Laravel 13 application tests"
 
 LARAVEL_CONSTRAINT="${LARAVEL_CONSTRAINT:-^13.0}"
-COMPOSER_IMAGE="${COMPOSER_IMAGE:-composer:2@sha256:d0c32820c62cc860fddd22adceed4eeda7698b093a7a88d503414172ce400626}"
+COMPOSER_IMAGE="${COMPOSER_IMAGE:-composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e}"
 COMPOSER_NETWORK="${COMPOSER_NETWORK:-bridge}"
 ROOT="$(mktemp -d)"
 APP_DIR="${ROOT}/app"
@@ -164,7 +164,7 @@ run_artisan() {
     docker run --rm \
         $(common_env_args) \
         -v "${APP_DIR}:/var/www/html" \
-        "${image}" php artisan "$@"
+        "${image}" artisan "$@"
 }
 
 for php_version in 8.3 8.4 8.5; do
@@ -216,9 +216,26 @@ for php_version in 8.3 8.4 8.5; do
     assert_contains "$(http_body "${container}" /runtime-storage)" '"value":"storage-ok"' "Laravel storage (${php_version})"
     assert_contains "$(http_body "${container}" /runtime-session)" '"value":"session-ok"' "Laravel session (${php_version})"
     assert_eq '404' "$(http_status "${container}" /direct.php)" "Laravel direct PHP blocking (${php_version})"
-    assert_eq '500' "$(http_status "${container}" /runtime-failure)" "Laravel production exception status (${php_version})"
-    failure_body="$(docker exec "${container}" wget -q -O - http://127.0.0.1:8080/runtime-failure 2>/dev/null || true)"
-    assert_not_contains "${failure_body}" 'production-rc-hidden-error' "APP_DEBUG=false leaked exception message (${php_version})"
+    # Read status and body together. BusyBox wget discards HTTP error bodies.
+    docker exec "${container}" php -r '
+        $ch = curl_init("http://127.0.0.1:8080/runtime-failure");
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER => ["Accept: application/json"],
+            CURLOPT_TIMEOUT => 15,
+        ]);
+        $body = curl_exec($ch);
+        if ($body === false || curl_getinfo($ch, CURLINFO_RESPONSE_CODE) !== 500) {
+            fwrite(STDERR, "Expected HTTP 500. " . curl_error($ch) . PHP_EOL);
+            exit(1);
+        }
+        $json = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        if (($json["message"] ?? null) !== "Server Error"
+            || str_contains($body, "production-rc-hidden-error")
+            || isset($json["trace"]) || isset($json["exception"])) {
+            exit(1);
+        }
+    ' || fail "Unexpected production exception response (${php_version})"
     failure_logs="$(docker logs "${container}" 2>&1)"
     assert_contains "${failure_logs}" 'production-rc-hidden-error' "Laravel exception missing from logs (${php_version})"
 

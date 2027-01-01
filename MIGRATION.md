@@ -1,5 +1,39 @@
 # Production Migration Guide
 
+## Moving to 2.1.0: simpler Laravel services
+
+The image now exposes `production` as its entrypoint. It retains Tini as PID 1
+and accepts Laravel shortcuts:
+
+```yaml
+command: ["scheduler"]
+# Or: command: ["queue", "--tries=3"]
+```
+
+Full PHP/Artisan commands remain supported. New services can omit `entrypoint`.
+For an existing Swarm/Portainer service whose saved entrypoint is `php artisan`,
+replace it explicitly with `entrypoint: ["production"]` before redeploying.
+Otherwise that service override still bypasses the image initialization.
+
+The image health check now selects PHP-FPM readiness for web containers and
+foreground process liveness for CLI. Existing disabled/custom health checks
+remain valid. Remove a saved `healthcheck: {test: ["NONE"]}` override if you want
+to use the new CLI liveness check. Liveness does not measure task progress.
+
+Before upgrading from 2.0.4, check these settings.
+
+- Replace zero and zero-padded memory or upload limits with positive decimal sizes.
+  Only `PHP_MEMORY_LIMIT` accepts `-1`. Web and CLI startup fail if PHP cannot
+  apply the requested memory, upload or POST limit.
+- Check writable volumes and maintenance commands. A UID 0 override now drops
+  to `www` even when `EXTRA_PACKAGES` is unset. Installing packages at startup
+  requires UID 0, writable root and access to Alpine repositories.
+- Adjust access log parsers for the removal of `http_referer` and query strings.
+- Set `stop_grace_period: 40s` for the default 30-second web shutdown deadline.
+
+Recreate/redeploy the service with the new image and configuration. Existing
+2.0.4 version tags and running containers are not modified by this upgrade.
+
 This document contains the breaking changes and practical upgrade steps for moving from Production 1.1.3 to Production 2.0.0.
 
 # Migrating Production 1.1.3 to 2.0.0

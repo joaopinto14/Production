@@ -12,6 +12,12 @@ grep -F "ARG VERSION=${TEST_VERSION}" Dockerfile >/dev/null || fail "Dockerfile 
 grep -F "default = \"${TEST_VERSION}\"" docker-bake.hcl >/dev/null || fail "docker-bake.hcl VERSION default is not ${TEST_VERSION}."
 grep -F "# Production ${TEST_VERSION}" RELEASE.md >/dev/null || fail "RELEASE.md does not describe ${TEST_VERSION}."
 grep -F "# Production ${TEST_VERSION}" README.md >/dev/null || fail "README.md version is not ${TEST_VERSION}."
+for prefix in '' laravel-; do
+    for php_version in 8.3 8.4 8.5; do
+        tag="joaopinto14/production:${TEST_VERSION}-${prefix}php${php_version}"
+        grep -F "${tag}" README.md >/dev/null || fail "README.md missing release image ${tag}."
+    done
+done
 grep -F "## ${TEST_VERSION} - " CHANGELOG.md >/dev/null || fail "CHANGELOG.md has no entry for ${TEST_VERSION}."
 grep -F "apk upgrade --no-cache" Dockerfile >/dev/null || fail "Dockerfile must refresh Alpine security packages with apk upgrade --no-cache."
 grep -F 'ARG WWW_UID=10001' Dockerfile >/dev/null || fail "Dockerfile WWW_UID default must remain 10001."
@@ -28,16 +34,19 @@ grep -F 'fastcgi_read_timeout 300s;' nginx/laravel.conf.template >/dev/null || f
 grep -F 'location ~* \.(?:php|phtml|phar|phps)(?:[^a-z0-9]|$) {' nginx/laravel.conf.template >/dev/null || fail "Laravel must block direct execution/exposure of non-front-controller PHP files."
 
 log "Checking shell syntax"
+python3 tests/startup-packages.py
+python3 tests/dockerhub-check.py
 python3 tests/release-policy.py
 python3 tests/package-report.py
 python3 tests/maintenance.py
+python3 tests/release-candidates.py
 python3 tests/release-promotion.py
 python3 tests/release-verification.py
 python3 tests/candidate-validation.py
 python3 tests/signature-verification.py
 python3 tests/release-automation.py
 python3 -c 'import runpy; from pathlib import Path; runpy.run_path("scripts/check-candidates.py")["base_reference"](Path("Dockerfile").read_text())'
-for script in entrypoint/*.sh tests/*.sh; do
+for script in entrypoint/*.sh tests/*.sh scripts/build-redis.sh; do
     sh -n "${script}" || fail "Shell syntax error in ${script}."
 done
 

@@ -28,10 +28,10 @@ for variant in ${VARIANTS}; do
         health="$(docker image inspect "${image}" --format '{{json .Config.Healthcheck.Test}}')"
         envs="$(docker image inspect "${image}" --format '{{range .Config.Env}}{{println .}}{{end}}')"
 
-        assert_eq '["/sbin/tini","-s","--","/usr/local/bin/entrypoint.sh"]' "${entrypoint}" "init/entrypoint contract"
+        assert_eq '["/usr/local/bin/production"]' "${entrypoint}" "init/entrypoint contract"
         assert_eq '["/usr/local/bin/production-runtime"]' "${command}" "command contract"
         assert_contains "${ports}" '8080/tcp' "exposed port contract"
-        assert_contains "${health}" '/readyz' "healthcheck contract"
+        assert_contains "${health}" '/usr/local/bin/production-healthcheck' "healthcheck contract"
         assert_contains "${envs}" 'TIMEZONE=UTC' "timezone default"
         assert_contains "${envs}" 'PHP_MEMORY_LIMIT=128M' "memory default"
         assert_contains "${envs}" 'UPLOAD_MAX_SIZE=8M' "upload default"
@@ -55,13 +55,15 @@ for variant in ${VARIANTS}; do
             ! command -v python3 >/dev/null 2>&1
             ! apk info -e supervisor >/dev/null 2>&1
             test -x /usr/local/bin/production-runtime
+            test -x /usr/local/bin/production
+            test -x /usr/local/bin/production-healthcheck
             test -x /sbin/tini
         "
 
         if [ "${variant}" = "generic" ]; then
             docker run --rm "${image}" php -r '
                 $required = ["ctype","curl","fileinfo","mbstring","openssl","PDO","Phar","session","tokenizer","xml","Zend OPcache"];
-                $forbidden = ["bcmath","dom","intl","pcntl","pdo_mysql","pdo_pgsql","pdo_sqlite","redis","zip"];
+                $forbidden = ["bcmath","dom","intl","pcntl","pdo_mysql","pdo_pgsql","pdo_sqlite","redis","igbinary","msgpack","zip"];
                 foreach ($required as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing extension: $ext\n"); exit(1); } }
                 foreach ($forbidden as $ext) { if (extension_loaded($ext)) { fwrite(STDERR, "Unexpected generic extension: $ext\n"); exit(1); } }
             '
@@ -72,8 +74,38 @@ for variant in ${VARIANTS}; do
                     "bcmath","intl","pcntl","pdo_mysql","pdo_pgsql","pdo_sqlite","redis","zip"
                 ];
                 foreach ($required as $ext) { if (!extension_loaded($ext)) { fwrite(STDERR, "Missing Laravel extension: $ext\n"); exit(1); } }
+                foreach (["redis"=>"6.4.0", "igbinary"=>"3.2.16", "msgpack"=>"3.0.2"] as $ext => $version) {
+                    if (phpversion($ext) !== $version) throw new Exception("Unexpected $ext version");
+                }
+                $redis = new Redis();
+                $value = ["id" => 123, "data" => str_repeat("test", 512)];
+                foreach ([Redis::SERIALIZER_IGBINARY, Redis::SERIALIZER_MSGPACK] as $serializer) {
+                    if (!$redis->setOption(Redis::OPT_SERIALIZER, $serializer)) throw new Exception("Serializer unavailable");
+                    foreach ([Redis::COMPRESSION_LZF, Redis::COMPRESSION_LZ4, Redis::COMPRESSION_ZSTD] as $compression) {
+                        if (!$redis->setOption(Redis::OPT_COMPRESSION, $compression)
+                            || $redis->_unpack($redis->_pack($value)) !== $value) {
+                            throw new Exception("Redis round trip failed for $serializer / $compression");
+                        }
+                    }
+                }
             '
         fi
+
+        log "Checking offline identity and package failures"
+        docker run --rm --network none --user 0:0 "${image}" sh -ec '
+            test "$(id -u):$(id -g)" = 10001:10001
+            test "$(cat /proc/1/comm)" = tini
+            test "$1" = "literal * argument"
+        ' sh 'literal * argument'
+        if output="$(docker run --rm --network none -e EXTRA_PACKAGES=curl "${image}" echo unexpected 2>&1)"; then
+            fail "Unprivileged installation succeeded"
+        fi
+        assert_contains "${output}" 'EXTRA_PACKAGES requires' "non-root refusal"
+        if output="$(docker run --rm --network none --user 0:0 -e EXTRA_PACKAGES=production-nonexistent-package "${image}" echo unexpected 2>&1)"; then
+            fail "Startup continued after failed APK installation"
+        fi
+        assert_contains "${output}" 'production-nonexistent-package' "real APK failure"
+        assert_not_contains "${output}" 'unexpected' "application ran after APK failure"
 
         log "Reading and executing a Phar archive (${variant}/${php_version})"
         docker run --rm -i "${image}" php < tests/phar.php \

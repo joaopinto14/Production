@@ -26,6 +26,18 @@ for variant in generic laravel; do
     done
 done
 
+# Keep repository-dependent tests separate from the offline image contracts.
+for variant in generic laravel; do
+    image="$(image_for "${variant}" 8.5)"
+    log "Testing real APK installation and privilege drop in ${image}"
+    docker run --rm --user 0:0 -e EXTRA_PACKAGES="curl git" "${image}" sh -ec '
+        test "$(id -u):$(id -g)" = 10001:10001
+        test "$(cat /proc/1/comm)" = tini
+        curl --version
+        git --version
+    '
+done
+
 log "Checking stable Docker Hub release tags and platforms"
 release_plan="$(IMAGE_NAME=joaopinto14/production VERSION="${TEST_VERSION}" docker buildx bake release --print)"
 for tag in \
@@ -85,7 +97,7 @@ assert_contains "${workflow}" 'contents: write' "GitHub Release write permission
 assert_contains "${workflow}" 'Verify tag matches VERSION' "tag/VERSION validation"
 assert_contains "${workflow}" 'group: production-release' "serialized releases"
 assert_contains "${workflow}" 'scripts/release-policy.py' "stable alias policy"
-assert_contains "$(cat scripts/release-candidates.py)" 'check_tags' "version tag overwrite protection"
+assert_contains "$(cat scripts/release-candidates.py)" 'Immutable tag conflicts with candidate digest' "version tag overwrite protection"
 assert_contains "${workflow}" 'git rev-parse HEAD' "release revision resolution"
 assert_contains "${workflow}" 'scripts/release-candidates.py' "build-once staging"
 assert_contains "${workflow}" 'scripts/promote-release.py' "exact digest promotion"
