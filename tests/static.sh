@@ -35,6 +35,7 @@ grep -F 'location ~* \.(?:php|phtml|phar|phps)(?:[^a-z0-9]|$) {' nginx/laravel.c
 
 log "Checking shell syntax"
 python3 tests/startup-packages.py
+python3 tests/dockerhub-check.py
 python3 tests/release-policy.py
 python3 tests/package-report.py
 python3 tests/maintenance.py

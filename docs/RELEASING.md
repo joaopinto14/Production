@@ -23,6 +23,36 @@ promotion. Do not describe a version as published until its workflow has complet
    database, GitHub OIDC and Sigstore. `scripts/configure-repository.py` is an
    administrative tool: review its requested protections before applying it.
 
+## Docker Hub credentials before merge
+
+Run **Docker Hub credentials** against the reviewed commit before merging.
+The `release` environment permits `main` and `v*` tags. Keep the token there
+and never expose it to feature branches or pull request code.
+
+For the first run, while the workflow exists only on dev, a release maintainer
+can create a dedicated verification tag on the reviewed dev commit. Check
+that the local dev and pushed dev point to the same reviewed SHA. For 2.1.0:
+
+```sh
+sha=$(git rev-parse --verify refs/heads/dev) &&
+test "$sha" = "$(git rev-parse --verify refs/remotes/origin/dev)" &&
+git push --no-follow-tags origin "$sha:refs/tags/v2-1-0-preflight-$sha"
+```
+
+Use hyphens in the version. The verification tag has no dots, so it cannot
+match the Release trigger `v*.*.*`. It is visible in GitHub and does not
+create a GitHub Release. Only authorize a tag on reviewed, trusted code.
+After the workflow reaches main, it can also be run manually from **Actions →
+Docker Hub credentials → Run workflow** on main. Do not dispatch **CI** or
+**Release** on main for a credentials check.
+
+Confirm that the job succeeded for the intended SHA. It requests a scoped
+registry token, checks both pull and push grants for `joaopinto14/production`,
+and reads the headers of the existing `latest` manifest. It never uploads
+data to the registry. This check cannot prove that a later write will meet
+tag-specific policies or that the credential will still be valid then.
+Re-run after rotating the token. This is a separate manual pre-merge check.
+
 ## Automatic releases after main CI
 
 Each workflow has one responsibility:
@@ -30,6 +60,7 @@ Each workflow has one responsibility:
 | Workflow | Responsibility |
 |---|---|
 | `ci.yml` | Build, test and scan changes. Repository access is read-only; CI never creates tags or publishes images. |
+| `dockerhub-check.yml` | Verify the release credential without publishing images or triggering Release. |
 | `release.yml` | After successful main CI, prepare or recover the version and run the publication gates in the same workflow. Tags and manual runs remain supported. |
 
 Release listens for completed CI runs using `workflow_run`. Only successful
