@@ -80,3 +80,22 @@ O CI de main pode iniciar a publicação automaticamente. Quando autorizada,
 a [release](../docs/RELEASING.md) deverá validar os digests finais nas duas
 arquiteturas nativas, comparar com a 2.0.4 e verificar proveniência,
 assinaturas e promoção.
+
+## Verificação após integração da main na dev
+
+O merge local de `a305d71` na dev produziu a mesma árvore de ficheiros
+que `31b4cba`. A correção posterior altera a seleção da versão anterior,
+os testes e a documentação. Não houve alterações aos ficheiros de build
+ou de execução das imagens.
+
+- A validação estática passou com 86 testes Python, incluindo a seleção da
+  2.0.4 quando o GitHub só lista releases públicas até à 2.0.3.
+- Passaram novamente o contrato de lançamento e os testes de arranque,
+  HTTP e encerramento das seis imagens AMD64 existentes.
+- Foram comparados 12 inventários de pacotes da 2.0.4 no Docker Hub com
+  as imagens locais da 2.1.0. Os digests das plataformas da 2.0.4 foram
+  verificados contra o catálogo do Docker Hub e os IDs e pacotes locais
+  coincidiram com os inventários dos scans anteriores.
+- Os resultados locais desta verificação ficam em
+  `candidate-reports/merge-2.1.0/`. A publicação deverá repetir a comparação
+  com os artefactos definitivos da release.

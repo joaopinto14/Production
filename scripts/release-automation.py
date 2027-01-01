@@ -47,7 +47,11 @@ def published_versions(repository):
 
 
 def previous_version(current, published):
-    prior = [item for item in published if version(item) < version(current)]
+    # All six 2.0.4 images shipped on Docker Hub without a public GitHub
+    # Release. Count that verified baseline only for comparisons. An arbitrary
+    # Git tag can still be a reserved, unpublished candidate.
+    comparison_versions = set(published) | {'2.0.4'}
+    prior = [item for item in comparison_versions if version(item) < version(current)]
     if not prior:
         raise ValueError("No previous published stable release for package comparison")
     return max(prior, key=version)

@@ -2,6 +2,7 @@
 """Exercise release failure gates without registry or repository writes."""
 import base64
 import importlib.util
+import io
 from pathlib import Path
 import subprocess
 import sys
@@ -59,6 +60,24 @@ class PolicyTests(unittest.TestCase):
                     dict(tag_name='other', draft=False, prerelease=False)]
         with patch.object(automation, 'api', return_value=releases):
             self.assertEqual(automation.published_versions(REPO), ['2.0.4'])
+
+    def test_previous_command_uses_docker_hub_baseline_without_github_release(self):
+        releases = [dict(tag_name='v2.0.3', draft=False, prerelease=False),
+                    dict(tag_name='v2.0.5', draft=True, prerelease=False),
+                    dict(tag_name='v2.0.6', draft=False, prerelease=True)]
+        with patch.object(automation, 'api', return_value=releases), \
+                patch.object(sys, 'argv', ['release-automation.py', '--repository', REPO,
+                                           'previous', '--version', '2.1.0']), \
+                patch.object(sys, 'stdout', new_callable=io.StringIO) as output:
+            automation.main()
+            self.assertEqual(output.getvalue(), 'previous_version=2.0.4\n')
+            self.assertEqual(automation.published_versions(REPO), ['2.0.3'])
+
+    def test_docker_hub_baseline_never_overrides_newer_releases_or_compares_to_itself(self):
+        self.assertEqual(automation.previous_version('2.0.4', ['2.0.3']), '2.0.3')
+        self.assertEqual(automation.previous_version('2.1.0', ['2.0.4']), '2.0.4')
+        self.assertEqual(automation.previous_version('2.1.0', ['2.0.10']), '2.0.10')
+        self.assertEqual(automation.previous_version('2.1.1', ['2.1.0']), '2.1.0')
 
     def test_only_explicit_404_is_treated_as_absent(self):
         for error in ('gh: Not Found (HTTP 404)', 'gh: unauthorized (HTTP 401)', 'connection timeout'):

@@ -58,9 +58,14 @@ The existing combined content reads and verified-index reuse reduce Docker Hub
 requests. These measures cannot guarantee that an exhausted Docker Hub quota
 will recover within the retry window.
 Release notes combine the curated `RELEASE.md`, the Git source diff/commits, and
-the exact per-image/per-architecture package comparison. The comparison starts
-from the preceding **published** stable GitHub Release, excluding drafts and
-prereleases. Source comparison data is attached as `release-changes.md/.json`.
+the exact per-image/per-architecture package comparison. The comparison uses
+the highest earlier stable GitHub Release, excluding drafts and prereleases,
+plus one documented Docker Hub release. All six 2.0.4 images were published
+for both architectures and Git tag `v2.0.4` points to commit `0713094`, but
+there is no public GitHub Release for it. This makes 2.0.4 the baseline for
+2.1.0 without treating other reserved tags as releases. This exception only
+affects comparisons. It does not mark a GitHub Release as complete.
+Source comparison data is attached as `release-changes.md/.json`.
 
 ## Manual package updates
 
