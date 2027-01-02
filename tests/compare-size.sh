@@ -2,7 +2,7 @@
 set -eu
 
 VERSION="${VERSION:-$(cat VERSION)}"
-PREVIOUS_VERSION="${PREVIOUS_VERSION:-2.0.4}"
+PREVIOUS_VERSION="${PREVIOUS_VERSION:-2.1.0}"
 IMAGE_NAME="${IMAGE_NAME:-production}"
 . ./tests/compressed-size.sh
 

@@ -8,11 +8,12 @@ import unittest
 
 
 class StartupPackages(unittest.TestCase):
-    def run_startup(self, packages, uid="0", apk_status="0"):
+    def run_startup(self, packages, uid="0", apk_status="0", command="php", stdout=subprocess.PIPE):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             commands = {
                 "id": 'printf "%s\\n" "$TEST_UID"',
+                "chown": 'printf "chown:%s:%s\\n" "$1" "$2" >&2',
                 "apk": 'printf "apk:"; printf "<%s>" "$@"; printf "\\n"; exit "$APK_STATUS"',
                 "su-exec": 'printf "drop:<%s>\\n" "$1"; shift; exec "$@"',
                 "tini": 'printf "tini:"; printf "<%s>" "$@"; printf "\\n"',
@@ -28,14 +29,27 @@ class StartupPackages(unittest.TestCase):
             script.write_text(source)
             env = dict(os.environ, PATH=f'{root}:' + os.environ['PATH'],
                        EXTRA_PACKAGES=packages, TEST_UID=uid, APK_STATUS=apk_status)
-            return subprocess.run(['sh', str(script), 'php', 'literal * argument'],
-                                  env=env, capture_output=True, text=True)
+            return subprocess.run(['sh', str(script), command, 'literal * argument'],
+                                  env=env, stdout=stdout, stderr=subprocess.PIPE, text=True)
+
+    def test_root_web_only_changes_anonymous_log_pipes(self):
+        result = self.run_startup('curl', command='/usr/local/bin/production-runtime')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.splitlines(), [
+            'chown:www:www:/proc/self/fd/1',
+            'chown:www:www:/proc/self/fd/2',
+        ])
+        with tempfile.TemporaryFile() as output:
+            result = self.run_startup('', command='production-runtime', stdout=output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr.splitlines(), ['chown:www:www:/proc/self/fd/2'])
 
     def test_install_and_drop_preserves_arguments(self):
         result = self.run_startup('curl\n git')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('apk:<add><--no-cache><--><curl><git>', result.stdout)
         self.assertIn('drop:<www:www>', result.stdout)
+        self.assertNotIn('chown:', result.stderr)
         self.assertIn('<php><literal * argument>', result.stdout)
         self.assertLess(result.stdout.index('apk:'), result.stdout.index('drop:'))
 

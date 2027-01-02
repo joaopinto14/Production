@@ -2,7 +2,14 @@
 
 All notable changes to Production are documented in this file.
 
-## 2.1.0 - Unreleased
+## 2.1.1 - Unreleased
+
+### Fixed
+
+- Let Nginx and PHP-FPM reopen Docker's log pipes after switching from root to `www` during web startup.
+- Add a Laravel regression test that checks web readiness, runtime identity and both log streams after root startup.
+
+## 2.1.0 - 2027-01-01
 
 ### Added
 

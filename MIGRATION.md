@@ -1,5 +1,16 @@
 # Production Migration Guide
 
+## Moving to 2.1.1
+
+If your web service starts as root, recreate it with the matching 2.1.1 image.
+Keep `user: "0:0"` when using `EXTRA_PACKAGES`. Remove any temporary wrapper
+that changes stdout or stderr ownership and restore the default entrypoint.
+For a saved Swarm override, use `entrypoint: ["production"]`.
+
+The web runtime now prepares Docker's log pipes before switching to `www`.
+Verify that `/readyz` responds and that Docker receives Nginx and PHP logs.
+Default non-root deployments, schedulers and workers need no configuration changes.
+
 ## Moving to 2.1.0: simpler Laravel services
 
 The image now exposes `production` as its entrypoint. It retains Tini as PID 1
