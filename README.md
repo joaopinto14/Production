@@ -1,6 +1,6 @@
-# Production 2.1.0
+# Production 2.1.1
 
-> **Release status:** 2.1.0 is being prepared and is not yet published. Examples
+> **Release status:** 2.1.1 is being prepared and is not yet published. Examples
 > below describe the target release; use a published version until its release
 > workflow succeeds. See the [release procedure](docs/RELEASING.md) and
 > [security policy](SECURITY.md).
@@ -41,6 +41,7 @@ Every release includes a package-change report with previous/new versions for ea
 
 ## Table of contents
 
+- [Upgrade from 2.1.0](MIGRATION.md#moving-to-211)
 - [Upgrade from 2.0.4](MIGRATION.md#moving-to-210-simpler-laravel-services)
 - [Extra packages at startup](#extra-packages-at-startup)
 - [Quick start](#quick-start)
@@ -74,7 +75,7 @@ If your application has an `index.php` file in its root directory:
 docker run --rm \
   -p 8080:8080 \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.1.0-php8.5
+  joaopinto14/production:2.1.1-php8.5
 ```
 
 Open:
@@ -107,7 +108,7 @@ docker run --rm \
   -v "$PWD:/var/www/html:ro" \
   -v "$PWD/storage:/var/www/html/storage" \
   -v "$PWD/bootstrap/cache:/var/www/html/bootstrap/cache" \
-  joaopinto14/production:2.1.0-laravel-php8.5
+  joaopinto14/production:2.1.1-laravel-php8.5
 ```
 
 Open:
@@ -133,15 +134,15 @@ as its document root.
 Use the Generic variant for PHP applications that do not need Laravel-specific configuration or extensions.
 
 ```text
-joaopinto14/production:2.1.0-php8.3
-joaopinto14/production:2.1.0-php8.4
-joaopinto14/production:2.1.0-php8.5
+joaopinto14/production:2.1.1-php8.3
+joaopinto14/production:2.1.1-php8.4
+joaopinto14/production:2.1.1-php8.5
 ```
 
 Recommended example for PHP 8.5:
 
 ```text
-joaopinto14/production:2.1.0-php8.5
+joaopinto14/production:2.1.1-php8.5
 ```
 
 ## Laravel
@@ -149,15 +150,15 @@ joaopinto14/production:2.1.0-php8.5
 Use the Laravel variant for Laravel applications.
 
 ```text
-joaopinto14/production:2.1.0-laravel-php8.3
-joaopinto14/production:2.1.0-laravel-php8.4
-joaopinto14/production:2.1.0-laravel-php8.5
+joaopinto14/production:2.1.1-laravel-php8.3
+joaopinto14/production:2.1.1-laravel-php8.4
+joaopinto14/production:2.1.1-laravel-php8.5
 ```
 
 Recommended example for PHP 8.5:
 
 ```text
-joaopinto14/production:2.1.0-laravel-php8.5
+joaopinto14/production:2.1.1-laravel-php8.5
 ```
 
 The Laravel variant adds commonly required extensions for MySQL/MariaDB, PostgreSQL, SQLite, Redis, `intl`, `bcmath`, `pcntl`, and `zip`.
@@ -167,16 +168,16 @@ The Laravel variant adds commonly required extensions for MySQL/MariaDB, Postgre
 
 # Stable tags
 
-The 2.1.0 release will use the following immutable version tags and stable aliases.
+The 2.1.1 release will use the following immutable version tags and stable aliases.
 
 | Purpose | Tag |
 |---|---|
-| Generic PHP 8.3 | `joaopinto14/production:2.1.0-php8.3` |
-| Generic PHP 8.4 | `joaopinto14/production:2.1.0-php8.4` |
-| Generic PHP 8.5 | `joaopinto14/production:2.1.0-php8.5` |
-| Laravel PHP 8.3 | `joaopinto14/production:2.1.0-laravel-php8.3` |
-| Laravel PHP 8.4 | `joaopinto14/production:2.1.0-laravel-php8.4` |
-| Laravel PHP 8.5 | `joaopinto14/production:2.1.0-laravel-php8.5` |
+| Generic PHP 8.3 | `joaopinto14/production:2.1.1-php8.3` |
+| Generic PHP 8.4 | `joaopinto14/production:2.1.1-php8.4` |
+| Generic PHP 8.5 | `joaopinto14/production:2.1.1-php8.5` |
+| Laravel PHP 8.3 | `joaopinto14/production:2.1.1-laravel-php8.3` |
+| Laravel PHP 8.4 | `joaopinto14/production:2.1.1-laravel-php8.4` |
+| Laravel PHP 8.5 | `joaopinto14/production:2.1.1-laravel-php8.5` |
 
 Stable aliases:
 
@@ -253,7 +254,7 @@ Example:
 ```bash
 docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.1.0-laravel-php8.5 \
+  joaopinto14/production:2.1.1-laravel-php8.5 \
   php artisan about
 ```
 
@@ -284,7 +285,7 @@ Run it with:
 docker run --rm \
   -p 8080:8080 \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.1.0-php8.5
+  joaopinto14/production:2.1.1-php8.5
 ```
 
 ## Custom document root
@@ -296,7 +297,7 @@ docker run --rm \
   -p 8080:8080 \
   -e DOCUMENT_ROOT=/var/www/html/public \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.1.0-php8.5
+  joaopinto14/production:2.1.1-php8.5
 ```
 
 ---
@@ -356,7 +357,7 @@ docker run --rm \
   -v "$PWD:/var/www/html:ro" \
   -v "$PWD/storage:/var/www/html/storage" \
   -v "$PWD/bootstrap/cache:/var/www/html/bootstrap/cache" \
-  joaopinto14/production:2.1.0-laravel-php8.5
+  joaopinto14/production:2.1.1-laravel-php8.5
 ```
 
 ## Direct PHP file protection
@@ -407,7 +408,7 @@ run the command shown below it. Migrations and other one-off commands use the
 ```bash
 docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.1.0-laravel-php8.5 \
+  joaopinto14/production:2.1.1-laravel-php8.5 \
   queue --tries=3
 ```
 
@@ -416,7 +417,7 @@ docker run --rm \
 ```yaml
 services:
   queue:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     command: ["queue", "--tries=3"]
     restart: unless-stopped
     volumes:
@@ -434,7 +435,7 @@ docker compose up -d queue
 ```bash
 docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.1.0-laravel-php8.5 \
+  joaopinto14/production:2.1.1-laravel-php8.5 \
   scheduler
 ```
 
@@ -443,7 +444,7 @@ docker run --rm \
 ```yaml
 services:
   scheduler:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     command: ["scheduler"]
     restart: unless-stopped
     volumes:
@@ -461,7 +462,7 @@ docker compose up -d scheduler
 ```bash
 docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.1.0-laravel-php8.5 \
+  joaopinto14/production:2.1.1-laravel-php8.5 \
   artisan migrate --force
 ```
 
@@ -470,7 +471,7 @@ docker run --rm \
 ```yaml
 services:
   migrate:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     command: ["artisan", "migrate", "--force"]
     profiles: ["tools"]
     volumes:
@@ -488,7 +489,7 @@ docker compose --profile tools run --rm migrate
 ```bash
 docker run --rm \
   -v "$PWD:/var/www/html" \
-  joaopinto14/production:2.1.0-laravel-php8.5 \
+  joaopinto14/production:2.1.1-laravel-php8.5 \
   artisan about
 ```
 
@@ -497,7 +498,7 @@ docker run --rm \
 ```yaml
 services:
   artisan:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     command: ["artisan", "about"]
     profiles: ["tools"]
     volumes:
@@ -565,7 +566,7 @@ docker run --rm \
   -e PHP_MEMORY_LIMIT=512M \
   -e UPLOAD_MAX_SIZE=64M \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.1.0-php8.5
+  joaopinto14/production:2.1.1-php8.5
 ```
 
 Values are validated before configuration files are written. Memory accepts bytes, K/M/G suffixes, or `-1`; upload size accepts bytes or K/M/G suffixes (case-insensitive). Web document roots must be absolute paths containing letters, digits, `/`, `.`, `_`, or `-`. Line breaks and configuration directives are rejected.
@@ -656,7 +657,7 @@ docker run --rm \
   --tmpfs /tmp:rw,nosuid,nodev,noexec,size=128m,mode=1777 \
   -p 8080:8080 \
   -v "$PWD:/var/www/html:ro" \
-  joaopinto14/production:2.1.0-php8.5
+  joaopinto14/production:2.1.1-php8.5
 ```
 
 `/run/production` needs the runtime UID/GID even for CLI commands: the entrypoint writes PHP configuration there. If you build with custom `WWW_UID`/`WWW_GID`, use those values in every writable mount. `/tmp` needs mode `1777` for PHP upload/session temporary files.
@@ -667,7 +668,7 @@ For Laravel, `storage/` and `bootstrap/cache/` need separate writable volumes ow
 
 ## File permissions
 
-Production 2.1.0 **does not run `chown -R` or `chmod -R` on your application at startup**. By default, the container starts directly as the non-root `www` user and never needs a privileged permission-fixing phase.
+Production 2.1.1 **does not run `chown -R` or `chmod -R` on your application at startup**. By default, the container starts directly as the non-root `www` user and never needs a privileged permission-fixing phase.
 
 The official images use a stable runtime identity:
 
@@ -696,8 +697,8 @@ The rest of the application can remain read-only to the runtime user.
 You can verify the runtime identity directly from the image:
 
 ```bash
-UID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.1.0-php8.5 -u)
-GID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.1.0-php8.5 -g)
+UID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.1.1-php8.5 -u)
+GID_RUNTIME=$(docker run --rm --entrypoint id joaopinto14/production:2.1.1-php8.5 -g)
 
 echo "$UID_RUNTIME:$GID_RUNTIME"
 ```
@@ -806,7 +807,7 @@ Production runtime
 services:
   web:
     stop_grace_period: 40s
-    image: joaopinto14/production:2.1.0-php8.5
+    image: joaopinto14/production:2.1.1-php8.5
     ports:
       - "8080:8080"
     environment:
@@ -823,7 +824,7 @@ services:
 services:
   web:
     stop_grace_period: 40s
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     ports:
       - "8080:8080"
     environment:
@@ -836,14 +837,14 @@ services:
       - ./bootstrap/cache:/var/www/html/bootstrap/cache
 
   queue:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     command: ["queue"]
     restart: unless-stopped
     volumes:
       - ./:/var/www/html
 
   scheduler:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     command: ["scheduler"]
     restart: unless-stopped
     volumes:
@@ -862,7 +863,7 @@ add Swarm placement constraints if the bind mount is available on only one node.
 ```yaml
 services:
   scheduler:
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     entrypoint: ["production"]
     command: ["scheduler"]
     environment:
@@ -896,7 +897,7 @@ To run a queue worker instead, use `command: ["queue", "--tries=3"]`.
 
 # Multi-architecture support
 
-Production 2.1.0 is built and validated for:
+Production 2.1.1 is built and validated for:
 
 ```text
 linux/amd64
@@ -916,9 +917,11 @@ Provenance  SLSA provenance (mode=max)
 
 These attestations are registry metadata attached to the published image index. They do not add packages or tools to the Production runtime filesystem. Docker Scout can use this metadata alongside its own image analysis for package, vulnerability, and supply-chain visibility.
 
+The CI workflow warns when Trivy's database is more than 48 hours old and rejects updates older than 72 hours. Downloads must still be within 48 hours. Release scans and promotion retain the 48-hour limit for both timestamps.
+
 The release workflow builds staging tags once and records their immutable index digests. Native amd64/arm64 jobs pull, inventory, scan and test those exact artifacts, including real applications. Reports must contain the complete APK package/version set and a vulnerability database updated/downloaded within 48 hours; fixable HIGH/CRITICAL vulnerabilities block promotion. Package comparisons and a draft GitHub Release are saved before version tags or aliases move. Keyless Cosign signatures are verified before promotion; copying the original index preserves its SBOM/provenance.
 
-To verify a tag-triggered release after publication, use `cosign verify --certificate-identity https://github.com/joaopinto14/Production/.github/workflows/release.yml@refs/tags/v2.1.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com joaopinto14/production@sha256:<digest>`. A manually dispatched run uses the workflow's dispatch branch in the certificate identity (normally `refs/heads/main`); check its recorded run/ref. Always verify an immutable digest and the expected workflow identity.
+To verify a tag-triggered release after publication, use `cosign verify --certificate-identity https://github.com/joaopinto14/Production/.github/workflows/release.yml@refs/tags/v2.1.1 --certificate-oidc-issuer https://token.actions.githubusercontent.com joaopinto14/production@sha256:<digest>`. A manually dispatched run uses the workflow's dispatch branch in the certificate identity (normally `refs/heads/main`); check its recorded run/ref. Always verify an immutable digest and the expected workflow identity.
 
 Attestations are intentionally enabled only for registry release targets. Local and test builds remain compatible with Docker engines using image stores that do not support attestations.
 
@@ -935,7 +938,7 @@ If the Linux host can reach registries/GitHub but the Docker bridge cannot, crea
 To compare existing local amd64 images during release preparation:
 
 ```bash
-python3 scripts/package-report.py --previous-version 2.0.4 --version 2.1.0 \
+python3 scripts/package-report.py --previous-version 2.1.0 --version 2.1.1 \
   --repository production --platforms linux/amd64 --local --output reports/package-changes
 ```
 
@@ -1364,7 +1367,7 @@ For permanent dependencies, install packages in a derived image and return to
 and scan the resulting image.
 
 ```dockerfile
-FROM joaopinto14/production:2.1.0-laravel-php8.5
+FROM joaopinto14/production:2.1.1-laravel-php8.5
 USER root
 RUN apk add --no-cache curl git
 USER www
@@ -1381,11 +1384,16 @@ packages before starting a web or CLI service. This works in Generic and Laravel
 images. Opt in to root startup explicitly; after installation, Production drops
 to `www` before starting Tini and the application.
 
+Starting with 2.1.1, web services that start as root transfer ownership of
+Docker's anonymous stdout and stderr pipes to `www` so Nginx and PHP-FPM can
+reopen them. Remove any temporary entrypoint used to change log permissions
+when upgrading from 2.1.0.
+
 ```yaml
 services:
   app:
     stop_grace_period: 40s
-    image: joaopinto14/production:2.1.0-laravel-php8.5
+    image: joaopinto14/production:2.1.1-laravel-php8.5
     user: "0:0"
     environment:
       EXTRA_PACKAGES: "curl git"

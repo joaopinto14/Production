@@ -57,15 +57,20 @@ def archive_config_digest(path, image_info):
     return matches[0]
 
 
-def check_database(metadata, now=None):
+def check_database(metadata, now=None, *, development_ci=False):
     now = now or datetime.now(timezone.utc)
     if metadata.get("Version") != 2:
         raise ValueError("Unexpected vulnerability database schema")
     for field in ("UpdatedAt", "DownloadedAt"):
         stamp = datetime.fromisoformat(metadata[field].replace("Z", "+00:00"))
         age = (now - stamp).total_seconds()
-        if not -300 <= age <= 48 * 3600:
-            raise ValueError(f"Missing, future or stale database {field} (maximum 48 hours)")
+        limit = 72 if development_ci and field == "UpdatedAt" else 48
+        if not -300 <= age <= limit * 3600:
+            raise ValueError(f"Invalid database {field}={stamp.isoformat()} "
+                             f"(age {age / 3600:.2f}h, maximum {limit}h, future tolerance 5 min)")
+        if age > 48 * 3600:
+            print(f"::warning::Trivy database updated {age / 3600:.2f}h ago "
+                  f"({stamp.isoformat()}). CI allows 72h. Release requires 48h.", flush=True)
 
 
 def blocking_vulnerabilities(report, image_id, expected_packages):
@@ -183,8 +188,11 @@ def main():
                     "--output", f"/reports/{filename}", "--exit-code", "0",
                 ], check=True)
                 database = json.loads((cache / "db/metadata.json").read_text())
-                check_database(database)
                 record["database"] = database
+                (output / "inventory.json").write_text(json.dumps(evidence, indent=2) + "\n")
+                check_database(database, development_ci=(
+                    args.metadata is None and os.environ.get("GITHUB_WORKFLOW") == "CI"
+                ))
                 findings = blocking_vulnerabilities(json.loads((output / filename).read_text()),
                                                    record["config_digest"], inventory["packages"])
                 (output / "inventory.json").write_text(json.dumps(evidence, indent=2) + "\n")

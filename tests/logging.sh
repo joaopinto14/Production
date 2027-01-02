@@ -51,4 +51,20 @@ printf '%s' "${json_line}" | docker run --rm -i "${IMAGE}" php -r '
     }
 ' || fail "Nginx access log is not valid JSON."
 
+log "Checking Laravel web logs after dropping from root to www"
+remove_container "${CONTAINER}"
+IMAGE="$(image_for laravel 8.5)"
+ensure_image "${IMAGE}"
+mkdir -m 0755 "${APP_DIR}/public"
+cp "${APP_DIR}/error.php" "${APP_DIR}/public/index.php"
+docker run -d --name "${CONTAINER}" --network none --user 0:0 \
+    -v "${APP_DIR}:/var/www/html:ro" "${IMAGE}" >/dev/null
+wait_healthy "${CONTAINER}"
+assert_eq 'error-log-ok' "$(http_body "${CONTAINER}" /)" "Laravel logging probe response"
+sleep 1
+logs="$(docker logs "${CONTAINER}" 2>&1)"
+assert_contains "${logs}" 'Runtime user: 10001:10001' "web privilege drop"
+assert_contains "${logs}" 'production-log-probe' "FPM stderr after privilege drop"
+assert_contains "${logs}" '"request":"GET / HTTP/1.1"' "Nginx stdout after privilege drop"
+
 printf '%s\n' 'Logging contract tests passed.'

@@ -1,16 +1,22 @@
-# TODO — Production 2.1.0
+# TODO — Production 2.1.1
 
-A versão publicada é a 2.0.4. A 2.1.0 está em preparação na branch dev.
-Os resultados locais estão no [relatório de validação](reports/validacao-2.1.0.md).
+A versão publicada é a 2.1.0. A 2.1.1 está em preparação na branch dev.
 
 ## Antes do lançamento
+
+- [x] Corrigir as permissões dos canais de logs no arranque web como root.
+- [x] Adicionar um teste de regressão para o arranque Laravel e os logs do Nginx e do PHP-FPM.
+- [ ] Rever os resultados da CI antes de integrar a correção em main.
+- [ ] Confirmar os testes e scans nativos de cada digest antes da promoção,
+  conforme o [procedimento de release](docs/RELEASING.md).
+
+## Preparação da 2.1.0
+
+Os resultados locais estão no [relatório de validação](reports/validacao-2.1.0.md).
 
 - [x] Alinhar a versão, os exemplos, as notas e a comparação com a 2.0.4.
 - [x] Documentar os atalhos Laravel, a mudança de utilizador, os limites PHP e os logs.
 - [x] Executar a suite AMD64, os testes ARM64 por emulação e os builds e scans de ambas as arquiteturas.
-- [ ] Rever os resultados locais e integrar a revisão no fluxo de CI.
-- [ ] Confirmar os testes e scans nativos de cada digest antes da promoção,
-  conforme o [procedimento de release](docs/RELEASING.md).
 
 ## Histórico e melhorias futuras
 

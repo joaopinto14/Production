@@ -38,6 +38,18 @@ fi
 
 # Root is used only for setup; application commands always run as www.
 if [ "$(id -u)" = 0 ]; then
+    case "$1" in
+        /usr/local/bin/production-runtime|production-runtime)
+            # Nginx and FPM reopen Docker's root-owned log pipes as www.
+            # Inspect the parent shell's descriptors (stdout inside $() is
+            # a different pipe). Never change redirected files or devices.
+            for fd in 1 2; do
+                case "$(readlink "/proc/$$/fd/$fd")" in
+                    pipe:*) chown www:www "/proc/self/fd/$fd" ;;
+                esac
+            done
+            ;;
+    esac
     exec /sbin/su-exec www:www /sbin/tini -s -- /usr/local/bin/entrypoint.sh "$@"
 fi
 

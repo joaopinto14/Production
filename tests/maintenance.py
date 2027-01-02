@@ -174,6 +174,21 @@ class IntegrityRegressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             candidates.blocking_vulnerabilities(fixture.report, "sha256:candidate", {"musl": "1"})
 
+    def test_ci_grace_only_for_database_update(self):
+        now = datetime.now(timezone.utc)
+        metadata = dict(Version=2, DownloadedAt=now.isoformat(),
+                        UpdatedAt=(now - timedelta(hours=72)).isoformat())
+        with patch("builtins.print") as warning:
+            candidates.check_database(metadata, now, development_ci=True)
+            self.assertIn("::warning::", warning.call_args.args[0])
+        with self.assertRaises(ValueError):
+            candidates.check_database(metadata, now)
+        for field, age in (("UpdatedAt", 73), ("DownloadedAt", 49), ("UpdatedAt", -1)):
+            bad = dict(metadata, UpdatedAt=now.isoformat())
+            bad[field] = (now - timedelta(hours=age)).isoformat()
+            with self.assertRaisesRegex(ValueError, field):
+                candidates.check_database(bad, now, development_ci=True)
+
     def test_stale_and_future_databases_and_reports_fail(self):
         now = datetime.now(timezone.utc)
         good = dict(Version=2, UpdatedAt=now.isoformat(), DownloadedAt=now.isoformat())
